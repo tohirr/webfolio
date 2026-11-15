@@ -377,6 +377,12 @@ a:hover {
   height: 50vh;
   height: 50svh;
   aspect-ratio: var(--ratio, 9 / 10);
+  /* the width spelled out too, not left to the ratio: the row's flex
+     sizing asks each cell how wide its content is, and Safari answers
+     with a canvas's backing store (its size × the pixel ratio), so a cell
+     holding a canvas got a slot twice its width and left a gap */
+  width: calc(50vh * (var(--ratio, 9 / 10)));
+  width: calc(50svh * (var(--ratio, 9 / 10)));
   border-radius: 52px;
   corner-shape: squircle;
   /* the sheen the old nav icons had: light falling from the top edge and
