@@ -61,7 +61,8 @@ h1,h2,h3,p,ul{margin:0;padding:0;font:inherit;list-style:none}
 .where svg{color:var(--ink-3)}
 .where:hover,.sq:hover{background:var(--hover)}
 .sq{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2)}
-.head .sq{margin-left:auto}
+.head .sq{margin-left:auto;background:var(--hover)} /* same gray as the search box below it */
+.head .sq:hover,.head .sq[aria-expanded=true]{background:linear-gradient(var(--hover),var(--hover)) var(--hover);color:var(--ink)}
 .find{display:flex;align-items:center;gap:8px;height:36px;margin:0 8px 0 0;padding:0 10px 0 8px;border-radius:8px;background:var(--hover);color:var(--ink-3)}
 .find:focus-within{background:var(--raised);box-shadow:0 0 0 1px var(--fred)}
 .find input{flex:1;outline:0;color:var(--ink)}
