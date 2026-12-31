@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notebook redesign</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="A design concept for a take-home exercise. Sample data, not a real product.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,500&family=Inter:opsz,wght@14..32,400..600&display=swap" rel="stylesheet">
+<style>
+/* Light values are sampled from the Notebook screenshot, dark ones from fireflies.ai */
+:root{
+  color-scheme:light;
+  --ease:cubic-bezier(.32,.72,0,1); --quick:120ms;
+  --shell:#efede9; --panel:#fafbf8; --raised:#fff;
+  --ink:#1f1f1d; --ink-2:#56564f; --ink-3:#6c6c65;
+  --line:rgba(31,31,20,.1); --hover:rgba(31,31,20,.05); --on:#fafbf8; --on-ring:rgba(31,31,20,.07);
+  --fred:#6b56bc; --fred-ink:#51389c; --fred-wash:#ece7f8; --box:#a09f96;
+  --lift:0 0 0 1px rgba(31,31,20,.06),0 1px 2px rgba(31,31,20,.04);
+  --float:0 0 0 1px rgba(31,31,20,.08),0 12px 32px -8px rgba(31,31,20,.2);
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --shell:#0d0d0e; --panel:#141415; --raised:#1c1c1e;
+  --ink:#fafafa; --ink-2:rgba(250,250,253,.78); --ink-3:rgba(243,245,252,.58);
+  --line:rgba(241,241,249,.12); --hover:rgba(241,241,249,.06); --on:#1f1f21; --on-ring:rgba(241,241,249,.08);
+  --fred:#7a5af8; --fred-ink:#c4b5fd; --fred-wash:#262040; --box:#74747c;
+  --lift:0 0 0 1px rgba(241,241,249,.1); --float:0 0 0 1px rgba(241,241,249,.14),0 16px 40px -8px #000;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--shell);color:var(--ink);font:400 14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:56px 312px minmax(0,1fr);overflow:hidden}
+button,input{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;text-align:left}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--fred);outline-offset:1px}
+svg{display:block;width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+h1,h2,h3,p,ul{margin:0;padding:0;font:inherit;list-style:none}
+
+/* Rail: the shell every Fireflies page shares, minus Meetings, which now lives here */
+#rail{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 0 12px}
+#rail button{position:relative;width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:var(--ink-3)}
+#rail button:hover{background:var(--hover);color:var(--ink)}
+#rail button[aria-current=true]{background:var(--on);color:var(--ink);box-shadow:0 0 0 1px var(--on-ring)}
+#rail svg{width:18px;height:18px;stroke-width:1.2}
+#rail .me i{width:24px;height:24px;border-radius:6px;background:#5a3a2e;color:#fff;font:600 12px/24px Inter,sans-serif;text-align:center}
+#rail hr{width:20px;height:1px;border:0;margin:6px 0;background:var(--line)}
+#rail span{flex:1}
+#rail button::after{content:attr(aria-label);position:absolute;left:44px;top:4px;height:28px;padding:0 10px;border-radius:8px;background:var(--ink);color:var(--panel);font-size:12px;line-height:28px;white-space:nowrap;opacity:0;pointer-events:none;z-index:5}
+#rail button:hover::after,#rail button:focus-visible::after{opacity:1}
+#rail button.noted::after{opacity:0}
+#note,#tip{position:fixed;z-index:10;height:28px;padding:0 10px;border-radius:8px;background:var(--ink);color:var(--panel);font-size:12px;line-height:28px;white-space:nowrap;pointer-events:none}
+#note[hidden],#tip[hidden]{display:none}
+#tip span{opacity:.62}
+
+/* The list */
+#side{display:flex;flex-direction:column;overflow:hidden}
+#side,#list{margin-left:-2px;padding-left:2px} /* room for the 1px rings, which overflow would cut */
+.head{display:flex;align-items:center;height:36px;margin:14px 8px 10px 0}
+.where{display:flex;align-items:center;gap:4px;height:32px;padding:0 6px 0 8px;border-radius:8px;font:500 18px/24px "DM Sans",Inter,sans-serif;letter-spacing:-.01em}
+.where svg{color:var(--ink-3)}
+.where:hover,.sq:hover{background:var(--hover)}
+.sq{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--ink-2)}
+.head .sq{margin-left:auto}
+.find{display:flex;align-items:center;gap:8px;height:36px;margin:0 8px 0 0;padding:0 10px 0 8px;border-radius:8px;background:var(--hover);color:var(--ink-3)}
+.find:focus-within{background:var(--raised);box-shadow:0 0 0 1px var(--fred)}
+.find input{flex:1;outline:0;color:var(--ink)}
+.find input::placeholder{color:var(--ink-3);opacity:1}
+.find kbd{font:inherit;font-size:12px}
+#tabs{position:relative;display:flex;gap:16px;padding:12px 8px 8px}
+#tabs button::after{content:attr(data-tab);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:500} /* holds the bold width, so nothing shifts */
+#tabs i{position:absolute;left:0;bottom:6px;height:1.5px;border-radius:1px;background:var(--ink)}
+#tabs button{height:24px;line-height:24px;font-size:13px;color:var(--ink-3);border-radius:4px}
+#tabs button:hover{color:var(--ink)}
+#tabs button[aria-pressed=true]{color:var(--ink);font-weight:500}
+#list{position:relative;flex:1;overflow-y:auto;padding:0 8px 24px 2px;scrollbar-width:none}
+#list h2{position:relative;padding:12px 8px 4px;font-size:12px;line-height:20px;color:var(--ink-3)}
+.row{position:relative;isolation:isolate;display:flex;align-items:center;gap:12px;height:52px;padding:0 8px;border-radius:8px}
+.row:hover{background:var(--hover)}
+.row.cur{background:none}
+/* One selected background for the whole list. It slides to the row you open */
+#here{position:absolute;left:2px;right:8px;top:0;height:52px;border-radius:8px;background:var(--on);box-shadow:0 0 0 1px var(--on-ring);opacity:0;pointer-events:none;transition:opacity var(--quick)}
+#here.on{opacity:1}
+.row.on{box-shadow:none}
+.row::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:8px;background:var(--fred-wash);opacity:0;transition:opacity var(--quick)}
+.row.on::before{opacity:1}
+.row .go{position:absolute;inset:0;border-radius:8px;outline-offset:-2px}
+.tile{position:relative;z-index:1;width:32px;height:32px;border-radius:8px;display:grid;place-items:center;flex:none;font:600 13px/1 Inter,sans-serif;color:#fff}
+.tile.file{color:var(--ink-3);font-weight:400}
+.tile>*{position:absolute;inset:0;border-radius:8px;display:grid;place-items:center;transition:opacity var(--quick),scale 180ms var(--ease)}
+.face{pointer-events:none} /* it sits over the checkbox, even when hidden */
+.face img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+.tile .box{opacity:0;scale:1.5}
+.box i{width:16px;height:16px;border-radius:4px;border:1.3px solid var(--box);display:grid;place-items:center;color:transparent;transition:background-color var(--quick),border-color var(--quick)}
+.box svg{width:12px;height:12px;stroke-width:1.9;stroke-dasharray:1 2;stroke-dashoffset:1}
+.on .box svg{stroke-dashoffset:0;transition:stroke-dashoffset 160ms 50ms ease-out}
+.tile:hover .box,.box:focus-visible,.picking .box{opacity:1;scale:1}
+.tile:hover .face,.box:focus-visible~.face,.picking .face{opacity:0;scale:.5} /* the tile shrinks into its checkbox */
+.on .box i{background:var(--fred);border-color:var(--fred);color:#fff}
+.txt{pointer-events:none;flex:1}
+/* Takes no room until you point at the row, so names keep their full width */
+.more{position:absolute;right:6px;width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--ink-3);opacity:0;pointer-events:none}
+.row:hover .more,.more:focus-visible,.more[aria-expanded=true]{opacity:1;pointer-events:auto}
+.more:hover,.more[aria-expanded=true]{background:var(--hover);color:var(--ink)}
+.row:hover .txt,.row:has(.more:focus-visible) .txt,.row:has(.more[aria-expanded=true]) .txt{margin-right:28px}
+.picking .more{display:none}
+.picking .row .txt{margin-right:0}
+.txt b,.txt span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.txt b{font-weight:400;color:var(--ink-2)}
+.m .txt b{font-weight:500;color:var(--ink)}
+.txt span{font-size:12px;line-height:16px;color:var(--ink-3)}
+.txt .warn{display:inline;color:#a4480f}
+:root[data-theme=dark] .txt .warn{color:#f0a070}
+.none{padding:16px 8px;color:var(--ink-3)}
+
+/* The page */
+main{position:relative;margin:8px 8px 8px 0;border-radius:12px;background:var(--panel);box-shadow:var(--lift);overflow:hidden}
+#page{height:100%;overflow-y:auto;padding:0 48px 200px;scrollbar-width:none}
+.doc{position:relative;max-width:680px;margin:0 auto;padding-top:72px}
+.doc.wide{max-width:880px}
+.eyebrow{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-3)}
+h1{margin-top:8px;font:500 32px/40px "DM Sans",Inter,sans-serif;letter-spacing:-.012em;text-wrap:balance}
+.lede{margin-top:20px;font-size:17px;line-height:28px;text-wrap:pretty}
+.block{margin-top:36px}
+.block>h2,.topic h2{font:500 16px/24px "DM Sans",Inter,sans-serif}
+.todo{margin:4px -8px 0}
+/* 16px circle in a 32px target */
+.todo li{display:flex;align-items:center;min-height:40px;padding:6px 8px 6px 0;border-radius:8px;font-size:15px}
+.todo li:hover{background:var(--hover)}
+.todo button{width:32px;height:28px;margin-right:4px;display:grid;place-items:center;border-radius:8px;flex:none}
+.todo i{width:16px;height:16px;border-radius:50%;border:1.3px solid var(--box);flex:none;display:grid;place-items:center;transition:border-color var(--quick)}
+.todo i::after{content:'';width:8.4px;height:8.4px;border-radius:50%;background:var(--ink);scale:0;transition:scale 220ms var(--ease)}
+.todo div{flex:1}
+.todo span{margin-left:12px;white-space:nowrap;font-size:13px;color:var(--ink-3)}
+.todo em{font-style:normal;background:linear-gradient(currentColor,currentColor) 0 56%/0 1px no-repeat;transition:color var(--quick),background-size 260ms 60ms var(--ease)}
+.todo [aria-checked=true] i{border-color:var(--ink)}
+.todo [aria-checked=true] i::after{scale:1}
+.todo [aria-checked=true]~div em{color:var(--ink-3);background-size:100% 1px}
+/* Everything written here can be rewritten in place */
+[contenteditable]{outline:0;cursor:text;border-radius:3px}
+[contenteditable]:hover:not(:focus,em){background:var(--hover);box-shadow:0 0 0 5px var(--hover)}
+[contenteditable]:empty::before,.body.blank p:first-child::before{content:attr(data-ph);color:var(--ink-3);opacity:.75;pointer-events:none}
+.body.blank p:first-child::before{content:'Start writing';float:left;height:0}
+.todo em:empty{display:inline-block;min-width:120px}
+.body{margin-top:24px;min-height:200px}
+.body p{font-size:15px;line-height:25px;color:var(--ink-2)}
+.body p+p{margin-top:12px}
+.body:hover{background:none!important;box-shadow:none!important}
+.topic{margin-top:28px}
+.topic h2{display:flex;justify-content:space-between}
+.topic h2 button{font:400 13px/24px Inter,sans-serif;color:var(--ink-3);font-variant-numeric:tabular-nums;border-radius:4px}
+.topic h2 button:hover{color:var(--fred-ink);text-decoration:underline}
+.topic p{margin-top:2px;font-size:15px;line-height:25px;color:var(--ink-2);text-wrap:pretty}
+.made{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chipfile{display:flex;align-items:center;gap:8px;height:36px;padding:0 12px 0 10px;border-radius:8px;background:var(--raised);box-shadow:var(--lift);color:var(--ink-2)}
+.chipfile:hover{color:var(--ink)}
+.solid{display:inline-flex;align-items:center;height:36px;margin-top:24px;padding:0 14px;border-radius:8px;background:var(--ink);color:var(--panel);font-weight:500}
+
+/* Several picked: the columns stay put and Fred fills in the rows */
+.cmp{margin-top:32px;display:grid}
+.cmp>*{padding:14px 24px 14px 0;border-top:1px solid var(--line)}
+.cmp .in{display:block}
+.was{position:absolute;left:0;right:0;pointer-events:none}
+.was .top{visibility:hidden}
+.was .cmp>*{border-color:transparent}
+.cmp .top{border:0;padding:0 24px 14px 0}
+.cmp .top button{display:block;width:100%;border-radius:4px}
+.cmp .top b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp .top span,.cmp .lab{font-size:13px;color:var(--ink-3)}
+.cmp p{color:var(--ink-2);line-height:22px;text-wrap:pretty}
+.cmp .lab{line-height:22px}
+.cmp li{line-height:22px;color:var(--ink-2)}
+.cmp li+li{margin-top:6px}
+.cmp li.done{color:var(--ink-3);text-decoration:line-through}
+.cmp p.big{font-size:15px}
+.cmp p.last{color:var(--ink);font-weight:500}
+.cmp p.nil{color:var(--ink-3);font-weight:400}
+.acts{display:flex;align-items:center;gap:4px;margin-top:12px;color:var(--ink-3);font-size:13px}
+.acts>span{margin-right:auto}
+.acts button{height:32px;padding:0 12px;border-radius:8px;font-size:14px;color:var(--ink-2)}
+.acts button:hover{background:var(--hover)}
+.acts .main{background:var(--fred);color:#fff;font-weight:500}
+.acts .main:hover{background:var(--fred);filter:brightness(1.08)}
+
+.roll{display:grid;overflow:hidden;text-align:center}
+.roll>*{grid-area:1/1;margin:0;transition:translate 240ms var(--ease),opacity var(--quick)}
+.roll>:last-child,.copied .roll>:first-child{opacity:0}
+.roll>:last-child{translate:0 100%}
+.copied .roll>:first-child{translate:0 -100%}
+.copied .roll>:last-child{translate:0;opacity:1}
+
+/* Titles crossing from the list into the page */
+#fly{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+#fly>*{position:absolute;left:0;top:0;margin:0;white-space:nowrap;transform-origin:0 0;will-change:transform}
+#fly b{font-weight:500}
+
+/* Press */
+.sq,.where,.acts button,.solid,.chipfile,#hints button,#scope,#send{transition:scale var(--quick) var(--ease)}
+#send{transition:scale var(--quick) var(--ease),background-color var(--quick),color var(--quick)}
+:is(.sq,.where,.acts button,.solid,.chipfile,#hints button,#scope,#send):active{scale:.97}
+
+/* AskFred */
+#dock{position:absolute;inset:auto 0 0;padding:56px 48px 20px;pointer-events:none;background:linear-gradient(to bottom,transparent,var(--panel) 48px)}
+#dock>div{max-width:680px;margin:0 auto;transition:max-width 300ms var(--ease)}
+#dock.wide>div{max-width:880px}
+#hints{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px;pointer-events:auto}
+#hints:empty{display:none}
+#hints button{height:32px;padding:0 12px;border-radius:8px;color:var(--fred-ink);background:var(--fred-wash);font-weight:500}
+#hints button+button{background:none;color:var(--ink-2);font-weight:400}
+#hints button+button:hover{background:var(--hover)}
+#reply:empty{display:none}
+#reply{padding:14px 12px 14px 48px;border-bottom:1px solid var(--line)}
+#reply h2{font:500 16px/24px "DM Sans",Inter,sans-serif}
+#reply p{color:var(--ink-2);margin-top:2px}
+#reply li{display:flex;padding:7px 0;border-top:1px solid var(--line)}
+#reply ul{margin-top:10px}
+#reply li span{margin-left:auto;color:var(--ink-3);font-size:13px}
+#fred{pointer-events:auto;border-radius:12px;background:var(--raised);box-shadow:var(--float)}
+#ask{display:flex;align-items:center;gap:8px;padding:8px}
+#ask .bot{width:32px;height:32px;display:grid;place-items:center;color:var(--fred)}
+#ask .bot svg{width:20px;height:20px;overflow:visible}
+.bot g{transition:transform 260ms cubic-bezier(.34,1.4,.64,1)}
+.bot .l{transform-origin:7.2px 6.4px}.bot .r{transform-origin:12.8px 6.4px}
+#ask:has(#q:focus) .l{transform:translateY(-.6px) rotate(14deg)}
+#ask:has(#q:focus) .r{transform:translateY(-.6px) rotate(-14deg)}
+#ask input{flex:1;height:32px;font-size:15px;outline:0}
+#ask input::placeholder{color:var(--ink-3);opacity:1}
+#scope{display:flex;align-items:center;gap:4px;height:28px;padding:0 6px 0 10px;border-radius:6px;font-size:13px;color:var(--ink-2);max-width:220px;white-space:nowrap}
+#scope:hover{background:var(--hover)}
+#scope svg{width:14px;height:14px}
+#clip{width:28px;height:28px;margin-right:-4px;border-radius:6px;display:grid;place-items:center;flex:none;color:var(--ink-3);transition:scale var(--quick) var(--ease)}
+#clip:hover{background:var(--hover);color:var(--ink)}
+#clip:active{scale:.97}
+#files{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px 2px 48px}
+#files:empty{display:none}
+#files li{display:flex;align-items:center;gap:6px;height:28px;max-width:240px;padding:0 2px 0 8px;border-radius:6px;background:var(--hover);color:var(--ink-2);font-size:13px}
+#files svg{width:14px;height:14px;flex:none}
+#files span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#files button{width:24px;height:24px;border-radius:4px;display:grid;place-items:center;flex:none;color:var(--ink-3)}
+#files button:hover{background:var(--hover);color:var(--ink)}
+.drop #fred{outline:2px solid var(--fred);outline-offset:-1px}
+#send{width:32px;height:32px;border-radius:6px;display:grid;place-items:center;background:var(--fred-wash);color:var(--fred-ink)}
+#send.go{background:var(--fred);color:#fff}
+
+#menu{position:fixed;z-index:9;width:208px;padding:4px;border-radius:12px;background:var(--raised);box-shadow:var(--float)}
+#menu[hidden],#gone[hidden]{display:none}
+#gone{position:fixed;z-index:9;left:68px;bottom:16px;display:flex;align-items:center;gap:8px;height:40px;padding:0 6px 0 14px;border-radius:10px;background:var(--ink);color:var(--panel);font-size:13px}
+#gone button{height:28px;padding:0 10px;border-radius:6px;font-weight:500;color:inherit}
+#gone button:hover{background:color-mix(in srgb,var(--panel) 16%,transparent)}
+#menu button{display:flex;align-items:center;gap:10px;width:100%;height:32px;padding:0 8px;border-radius:8px}
+#menu button:hover,#menu button:focus-visible{background:var(--hover)}
+#menu button svg:last-child:not(:first-child){margin-left:auto}
+#menu svg{color:var(--ink-3)}
+#menu hr{border:0;height:1px;margin:4px 8px;background:var(--line)}
+@media(prefers-reduced-motion:reduce){
+  :root{--quick:100ms}
+  .tile>*,.roll>*,.bot g,.todo i::after,.todo em,.box i,.on .box svg,#dock>div,.sq,.where,.acts button,.solid,.chipfile,#hints button,#scope,#send{transition-property:opacity,color,background-color,border-color!important}
+  :is(.sq,.where,.acts button,.solid,.chipfile,#hints button,#scope,#send):active{scale:1}
+  #ask:has(#q:focus) :is(.l,.r){transform:none}
+}
+@media(max-width:900px){
+  body{grid-template-columns:280px minmax(0,1fr)}#rail{display:none}#side{margin-left:0;padding-left:8px}
+  #page{padding:0 24px 200px}#dock{padding:56px 24px 16px}.doc{padding-top:40px}
+}
+@media(max-width:640px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:42vh minmax(0,1fr)}main{margin:0 8px 8px}.cmp{overflow-x:auto}}
+</style>
+</head>
+<body>
+<nav id="rail" aria-label="Fireflies"></nav>
+<section id="side" aria-label="Notebook">
+  <div class="head"><button class="where" data-menu="where" aria-haspopup="menu"></button><button class="sq" data-menu="new" aria-label="New" aria-haspopup="menu"><svg><use href="#plus"/></svg></button></div>
+  <label class="find"><svg><use href="#search"/></svg><input id="find" placeholder="Search" aria-label="Search" autocomplete="off"><kbd>⌘K</kbd></label>
+  <div id="tabs"></div>
+  <div id="list"></div>
+</section>
+<main>
+  <div id="page"></div>
+  <div id="dock"><div>
+    <div id="hints"></div>
+    <div id="fred"><div id="reply" aria-live="polite"></div>
+      <ul id="files" aria-label="Attached files"></ul><input type="file" id="pickfile" multiple hidden>
+      <form id="ask"><span class="bot"><svg viewBox="0 0 20 20" aria-hidden="true"><g class="l"><path d="M7.200 6.400C7 4.700 6.300 3.600 5 3"/><circle cx="4.700" cy="2.900" r="1.300" fill="currentColor" stroke="none"/></g><g class="r"><path d="M12.800 6.400c.2-1.700.9-2.800 2.200-3.400"/><circle cx="15.300" cy="2.900" r="1.300" fill="currentColor" stroke="none"/></g><rect x="2.800" y="6" width="14.400" height="11.400" rx="5" fill="currentColor" stroke="none"/><g class="eyes" fill="#fff" stroke="none"><circle cx="7.400" cy="11.400" r="1.250"/><circle cx="12.600" cy="11.400" r="1.250"/></g><path stroke="#fff" d="M8.900 14.100c.7.500 1.500.5 2.200 0"/></svg></span><input id="q" aria-label="Ask Fred" autocomplete="off"><button type="button" id="clip" data-clip aria-label="Attach a file" title="Attach a file"><svg><use href="#paperclip"/></svg></button><button type="button" id="scope" data-menu="scope" aria-haspopup="menu"></button><button id="send" aria-label="Send"><svg><use href="#up"/></svg></button></form></div>
+  </div></div>
+</main>
+<div id="menu" role="menu" hidden></div>
+<div id="fly" aria-hidden="true"></div>
+<div id="note" role="status" hidden></div>
+<div id="gone" role="status" hidden><span>Moved to Trash</span><button data-undo>Undo</button></div>
+<div id="tip" role="tooltip" hidden></div>
+
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs>
+  <symbol id="search" viewBox="0 0 16 16"><circle cx="7.25" cy="7.25" r="4.75"/><path d="m10.75 10.75 3 3"/></symbol>
+  <symbol id="grid" viewBox="0 0 16 16"><g fill="currentColor" stroke="none"><circle cx="3.4" cy="3.4" r="1.05"/><circle cx="8" cy="3.4" r="1.05"/><circle cx="12.6" cy="3.4" r="1.05"/><circle cx="3.4" cy="8" r="1.05"/><circle cx="8" cy="8" r="1.05"/><circle cx="12.6" cy="8" r="1.05"/><circle cx="3.4" cy="12.6" r="1.05"/><circle cx="8" cy="12.6" r="1.05"/><circle cx="12.6" cy="12.6" r="1.05"/></g></symbol>
+  <symbol id="home" viewBox="0 0 16 16"><path d="M2.5 7 8 2.4 13.5 7v5.3c0 .7-.5 1.2-1.2 1.2H3.7c-.7 0-1.2-.5-1.2-1.2z"/><path d="M6.4 13.3V9.6h3.2v3.7"/></symbol>
+  <symbol id="cal" viewBox="0 0 16 16"><rect x="2.2" y="3.2" width="11.6" height="10.4" rx="1.8"/><path d="M2.2 6.6h11.6M5.2 1.9v2.4M10.8 1.9v2.4"/></symbol>
+  <symbol id="book" viewBox="0 0 16 16"><rect x="2.8" y="2" width="10.4" height="12" rx="1.8"/><path d="M5.8 2v12M8.4 5.4h2.2"/></symbol>
+  <symbol id="spark" viewBox="0 0 16 16"><path d="M8 2.2c.6 3.6 2.2 5.2 5.8 5.8-3.6.6-5.2 2.2-5.8 5.8C7.400 10.200 5.800 8.600 2.200 8c3.600-.6 5.200-2.200 5.800-5.800z"/></symbol>
+  <symbol id="bars" viewBox="0 0 16 16"><path d="M3 13.5V9M8 13.5v-11M13 13.500V6"/></symbol>
+  <symbol id="bot" viewBox="0 0 16 16"><rect x="2.200" y="5.200" width="11.600" height="8.300" rx="2"/><path d="M8 5.200V2.500M5.800 8.600v1.400M10.200 8.600v1.400"/></symbol>
+  <symbol id="layers" viewBox="0 0 16 16"><path d="m8 2.400 5.800 3L8 8.400l-5.800-3zM2.200 8.200l5.800 3 5.800-3M2.200 10.900l5.800 3 5.800-3"/></symbol>
+  <symbol id="gear" viewBox="0 0 16 16"><path d="M2.200 5h6.300M12 5h1.800M2.200 11H4M7.500 11h6.300"/><circle cx="10.250" cy="5" r="1.750"/><circle cx="5.750" cy="11" r="1.750"/></symbol>
+  <symbol id="space" viewBox="0 0 16 16"><path d="M6.300 2.600 4.900 13.400M11.100 2.600 9.700 13.400M2.900 5.800h10.800M2.300 10.200h10.800"/></symbol>
+  <symbol id="lock" viewBox="0 0 16 16"><rect x="2.900" y="7" width="10.200" height="6.700" rx="1.600"/><path d="M5.200 7V5.100a2.800 2.800 0 0 1 5.600 0V7"/></symbol>
+  <symbol id="plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="down" viewBox="0 0 16 16"><path d="m5 6.700 3 3 3-3"/></symbol>
+  <symbol id="doc" viewBox="0 0 16 16"><path d="M9.300 2H4.600c-.8 0-1.400.6-1.400 1.400v9.200c0 .8.6 1.400 1.400 1.400h6.800c.8 0 1.400-.6 1.400-1.400V5.500z"/><path d="M5.800 8.200h4.400M5.800 10.800h2.800"/></symbol>
+  <symbol id="sheet" viewBox="0 0 16 16"><rect x="2.200" y="2.600" width="11.600" height="10.800" rx="1.600"/><path d="M2.200 6.400h11.600M2.200 9.900h11.600M6.400 6.400v7"/></symbol>
+  <symbol id="paperclip" viewBox="0 0 16 16"><path d="m13.300 7.500-5.100 5.100a3.150 3.150 0 0 1-4.450-4.450l5.350-5.350a2.100 2.100 0 0 1 2.970 2.970l-5.350 5.350a1.050 1.050 0 0 1-1.480-1.480l4.900-4.900"/></symbol>
+  <symbol id="x" viewBox="0 0 16 16"><path d="m4.800 4.800 6.400 6.400M11.200 4.800l-6.400 6.400"/></symbol>
+  <symbol id="play" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.900"/><path d="M6.800 5.700v4.600L10.500 8z"/></symbol>
+  <symbol id="people" viewBox="0 0 16 16"><circle cx="6.200" cy="5.200" r="2.600"/><path d="M1.700 13.200v-.8c0-1.500 1.100-2.500 2.500-2.500h4c1.400 0 2.500 1 2.500 2.500v.8M10.700 2.800a2.500 2.500 0 0 1 0 4.800M12.500 10.100c1.100.3 1.800 1.200 1.800 2.300v.8"/></symbol>
+  <symbol id="more" viewBox="0 0 16 16"><g fill="currentColor" stroke="none"><circle cx="3.400" cy="8" r="1.100"/><circle cx="8" cy="8" r="1.100"/><circle cx="12.600" cy="8" r="1.100"/></g></symbol>
+  <symbol id="slides" viewBox="0 0 16 16"><rect x="2" y="2.800" width="12" height="8" rx="1.600"/><path d="M8 10.800v2.700M5.600 13.500h4.800"/></symbol>
+  <symbol id="form" viewBox="0 0 16 16"><rect x="2.900" y="2" width="10.200" height="12" rx="1.600"/><path d="m5.300 6 .8.8 1.300-1.500M9.300 6.100h1.400M5.300 10.300l.8.8 1.300-1.500M9.300 10.400h1.400"/></symbol>
+  <symbol id="in" viewBox="0 0 16 16"><path d="M8 2.400v7.200M5.200 7 8 9.800 10.800 7M2.600 10.600v1.600c0 .8.6 1.400 1.400 1.400h8c.8 0 1.400-.6 1.400-1.400v-1.600"/></symbol>
+  <symbol id="up" viewBox="0 0 16 16"><path stroke-width="1.600" d="M8 13V3.200M3.800 7.200 8 3l4.200 4.200"/></symbol>
+  <symbol id="check" viewBox="0 0 12 12"><path pathLength="1" d="m2.800 6.300 2.200 2.200 4.200-4.800"/></symbol>
+</defs></svg>
+
+<script>
+{
+const $=s=>document.querySelector(s)
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`)
+const ic=(n,c='')=>`<svg class="${c}" aria-hidden="true"><use href="#${n}"/></svg>`
+const label={doc:'Document',sheet:'Sheet',slides:'Slides',form:'Form',meet:'Meeting'}
+const host={Maya:'#5b57a6',Jonas:'#3f6f8f',Priya:'#8a4f7d',Greg:'#4d7a5c'}
+// Hosts with a profile photo (sample portraits from randomuser.me). Anyone missing here gets their initial
+const photo={
+ Maya:'data:image/jpeg;base64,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',
+ Priya:'data:image/jpeg;base64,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'
+}
+const runs=i=>i.who.split(',')[0]
+
+// Sample data. The forms and the invoice come from the original screenshot; everything else is invented.
+// The readout is one file in two places: its own row, and the meeting it came from
+const readout={id:'read',k:'slides',t:'Onboarding readout',at:'12:40 PM',who:'Priya',sp:'Product',from:'r18'}
+const days=[
+ {d:'Today',full:'Monday, Dec 21',items:[
+  {id:'p21',k:'meet',t:'Pipeline review',short:'Dec 21',at:'10:00 AM',len:32,who:'Maya, Jonas',plus:3,sp:'Sales',
+   sum:'Northwind is now the biggest risk this quarter. Their new VP paused the renewal, which takes the commit from $410K to $362K. Every other deal is on track.',
+   todo:[['Send Northwind a firm SSO date','Today'],['Set up a call with their new VP','Wednesday']],files:['plan'],
+   more:[['Northwind renewal','4:12','Their new VP wants to see the contract again before anyone signs. Jonas thinks a firm SSO date and a direct call would be enough to restart it.'],['Commit','13:40','Maya moved the $48K renewal out of the quarter. The number goes to $362K until Northwind confirms.'],['Other deals','21:05','Nothing moved. The next two contracts are both with legal and due back this week.']]},
+  {id:'f1',k:'form',t:'Sales Xceleration Advisor Account',at:'9:20 AM',who:'Ricardo',sp:'Sales'}]},
+ {d:'Saturday',full:'Saturday, Dec 19',items:[
+  {id:'f2',k:'form',t:'At Risk Deal: Reason and Competitor',at:'2:15 PM',who:'Carolina',st:'Draft',sp:'Sales'}]},
+ {d:'Friday',full:'Friday, Dec 18',items:[
+  {id:'n18',k:'meet',t:'Northwind check-in',short:'Dec 18',at:'3:00 PM',len:24,who:'Jonas, Elena',sp:'Sales',
+   sum:'Northwind still wants to renew, but asked for a firm SSO date before they sign. Elena mentioned a new VP has just started and is reviewing every open contract.',
+   todo:[['Ask engineering for the SSO date','Done Friday',1]],files:[],
+   more:[['SSO','3:30','They need single sign-on live before their team grows in February. A date in writing is enough for now.'],['New VP','15:20','Elena offered to introduce us once the VP has settled in.']]},
+  readout,
+  {id:'r18',k:'meet',t:'Onboarding research readout',short:'Dec 18',at:'11:30 AM',len:45,who:'Priya, Sam',plus:4,sp:'Product',
+   sum:'Six of eight people connected a calendar without help. The two who got stuck both missed the permissions step, so the team agreed to move it to the front.',
+   todo:[['Review the new permissions copy','Tomorrow']],files:['read','use'],
+   more:[['What worked','5:10','People understood the calendar step right away, and most finished setup in under three minutes.'],['Where people got stuck','18:45','The permissions step sat below the fold. Both people who missed it assumed they were done.'],['Next round','36:20','Priya will test the new order with five more people in January.']]}]},
+ {d:'Mon, Dec 14',full:'Monday, Dec 14',items:[
+  {id:'p14',k:'meet',t:'Pipeline review',short:'Dec 14',at:'10:00 AM',len:35,who:'Maya, Jonas',plus:3,sp:'Sales',
+   sum:'The quarter is set at $410K. Northwind gave a verbal yes on their $48K renewal and expects to sign before the holidays.',
+   todo:[['Send Northwind the renewal contract','Done Dec 15',1]],files:['q4'],
+   more:[['Northwind renewal','2:50','They said yes on the phone. The contract goes out tomorrow.'],['Commit','16:15','Maya is comfortable with $410K, with the Northwind renewal included.']]},
+  {id:'f4',k:'form',t:'TEST FORM',at:'9:40 AM',who:'Ricardo',st:'Unpublished changes',warn:1,sp:'Private'},
+  {id:'f5',k:'sheet',t:'Invoice',at:'9:12 AM',who:'Raghavendra',sp:'Sales'}]},
+ {d:'Sat, Dec 12',full:'Saturday, Dec 12',items:[
+  {id:'f6',k:'doc',t:'Q1 account plan',at:'11:48 AM',who:'Ricardo',st:'Draft',sp:'Sales',
+   text:['Goal: keep every customer who renews in Q1, then grow the five biggest.','Each account gets one owner and a check-in every month. Start with the ones that have a new decision maker.','Still to add: renewal dates and who owns what.']}]},
+ {d:'Tue, Dec 8',full:'Tuesday, Dec 8',items:[
+  {id:'b8',k:'meet',t:'Fred Bot Meeting',short:'Dec 8',at:'2:00 PM',len:28,who:'Greg, Sam',sp:'Product',
+   sum:'Fred will join calls five minutes early and post one message in chat when it starts taking notes. The team will try it internally first.',
+   todo:[],files:[],
+   more:[['Joining early','2:20','Five minutes gives people time to remove Fred if they want to.'],['Chat message','11:05','One message is enough. Greg will write the first version.']]}]}
+]
+// Files that came out of a meeting. Most open only from that meeting, so the list stays short.
+const attached={
+ plan:{id:'plan',k:'doc',t:'Northwind renewal plan',who:'Fred, for you',at:'Dec 21',from:'p21',text:['Goal: get the $48K renewal signed before the quarter closes.','Send a firm SSO date today, then meet their new VP this week. Bring the original contract, since the VP wants to see it again.','If there is no call booked by Thursday, ask Elena to introduce us.']},
+ read:readout,
+ use:{id:'use',k:'form',t:'Usability form',who:'Priya',at:'Dec 18',from:'r18'},
+ q4:{id:'q4',k:'sheet',t:'Q4 commit',who:'Maya',at:'Dec 14',from:'p14'}
+}
+/* Motion. Springs live here, keyed by name, not on the elements. The page can redraw halfway
+   through a move and whatever takes the element's place carries on at the same speed. */
+const calm=matchMedia('(prefers-reduced-motion: reduce)')
+const EASE='cubic-bezier(.32,.72,0,1)'
+const springs=new Map(),fliers=new Map()
+let raf=0,last=0
+const wake=()=>{if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}}
+function step(s,to,dt,k=300,c=32){
+  for(let n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;n--;){s.v+=(k*(to-s.x)-c*s.v)*h;s.x+=s.v*h}
+  return Math.abs(to-s.x)>.2||Math.abs(s.v)>4
+}
+function tick(now){
+  raf=0
+  const dt=Math.min(Math.max(now-last,0)/1000,.032);last=now
+  for(const [k,s] of springs){
+    const on=step(s,s.to||0,dt,s.k,s.c)
+    if(!on){s.x=s.to||0;s.v=0}
+    s.set(s.x);if(!on&&!s.keep)springs.delete(k)
+    if(!on)s.rest=true
+  }
+  for(const [k,f] of fliers)if(!f.move(dt)){f.el.remove();fliers.delete(k);f.done?.()}
+  if(fliers.size||[...springs.values()].some(s=>!s.rest))raf=requestAnimationFrame(tick)
+}
+// start from where it was on screen; keep the speed if it was already moving
+function slide(key,from,set){
+  const s=springs.get(key)||{v:0};s.x=from;s.set=set;s.rest=false
+  if(calm.matches||Math.abs(from)<.5&&!s.v){springs.delete(key);set(0);return}
+  springs.set(key,s);set(from);wake()
+}
+const fade=(el,delay=0,ms=200,y=4)=>el?.animate(calm.matches?[{opacity:0},{opacity:1}]:[{opacity:0,transform:`translateY(${y}px)`},{opacity:1,transform:'none'}],{duration:calm.matches?100:ms,delay:calm.matches?0:delay,easing:EASE,fill:'backwards'})
+const box=el=>el?.getBoundingClientRect()
+// a row's title, if you can see it
+function rowTitle(id){
+  const b=$(`#list [data-id="${id}"] .txt b`);if(!b)return
+  const r=box(b),l=box($('#list'));return r.top>=l.top-4&&r.bottom<=l.bottom+4?b:null
+}
+const colTitle=id=>$(`.cmp:not(.was *) .top [data-col="${id}"] b`)
+// the title travels between its row and its column. Changing your mind turns it around mid-air
+function fly(id,out){
+  let f=fliers.get(id)
+  if(!f){
+    const from=out?out:box(rowTitle(id));if(!from||calm.matches)return false
+    const el=document.createElement('b');el.textContent=name(get(id));$('#fly').append(el)
+    f={el,x:{x:from.left,v:0},y:{x:from.top,v:0}}
+    f.move=dt=>{
+      const t=f.out?rowTitle(id):colTitle(id);if(!t)return false
+      const r=box(t),a=step(f.x,r.left,dt,460,40),b=step(f.y,r.top,dt,460,40)
+      if(!f.out)t.style.opacity=0
+      const d=Math.hypot(r.left-f.x.x,r.top-f.y.x)
+      el.style.transform=`translate(${f.x.x}px,${f.y.x}px)`
+      el.style.opacity=f.out?Math.min(1,d/80):1
+      return a||b
+    }
+    f.done=()=>{const t=colTitle(id);if(t)t.style.opacity=''}
+    fliers.set(id,f)
+  }
+  f.out=!!out;f.move(0);wake();return true
+}
+function land(){for(const [k,f] of fliers){f.el.remove();fliers.delete(k)};for(const [k,s] of springs)if(!s.keep)springs.delete(k)}
+
+const all=()=>days.flatMap(d=>d.items)
+const get=id=>all().find(i=>i.id===id)||attached[id]
+// The readout has its own row, so binning it takes it out of the meeting too
+const unbinned=f=>f!=='read'||all().some(i=>i.id===f)
+const dayOf=id=>days.find(d=>d.items.some(i=>i.id===id))
+const S={tab:'All',space:'',find:'',cur:'p21',picked:[],cmp:false,reply:null,wide:false,files:[]}
+
+// Fred's answers are written ahead of time. Each meeting has two sets of facts: what it said about
+// Northwind, and what it decided. Any group of meetings can be compared with one or the other
+const deal={
+ Northwind:{p14:'Verbal yes',n18:'Wants an SSO date first',p21:'Paused by their new VP'},
+ Commit:{p14:'$410K',p21:'$362K'},
+ 'SSO date':{p14:'Not raised',n18:'Asked engineering',p21:'Due today'}
+}
+const decided={
+ Decided:{p14:'Commit to $410K',n18:'Get them a firm SSO date',p21:'Take Northwind out of the commit',r18:'Move permissions to the front',b8:'Join five minutes early'},
+ Why:{p14:'Northwind gave a verbal yes',n18:'They won’t sign without one',p21:'Their new VP paused the renewal',r18:'Two of eight people missed the step',b8:'People can remove Fred in time'},
+ 'Next step':{p14:'Send the renewal contract',n18:'Ask engineering',p21:'Send the SSO date today',r18:'Test with five more in January',b8:'Greg writes the chat message'}
+}
+const and=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1)
+function compare(p){
+  const m=p.filter(i=>i.k==='meet'),files=p.filter(i=>i.k!=='meet'),has=id=>m.some(i=>i.id===id)
+  if(m.length<2)return null
+  const about=m.filter(i=>deal.Northwind[i.id]),rest=m.filter(i=>!deal.Northwind[i.id])
+  let a
+  if(about.length>1){
+    a=has('p14')&&has('p21')?{h:'Northwind went from a verbal yes to at risk',p:'That takes $48K out of the quarter. They are still waiting for a firm SSO date.',foot:'Every other deal stayed the same'}
+     :has('p14')?{h:'Northwind’s yes now depends on an SSO date',p:'They still want to renew, but they won’t sign without a firm date.',foot:'The commit didn’t come up again'}
+     :{h:'Northwind went from waiting on a date to paused',p:'Their new VP stopped the renewal, which takes $48K out of the quarter.',foot:'Every other deal is on track'}
+    a.rows=deal;a.last=about.at(-1).id;a.changed=true
+    if(rest.length)a.p+=` ${and(rest.map(name))} didn’t mention Northwind.`
+  }else if(!about.length)a={h:'Both meetings change what people see first',p:'Onboarding asks for permissions earlier, and Fred posts a message when he starts taking notes.',foot:'Both get a trial run first',rows:decided}
+  else a={h:'These meetings don’t overlap',p:'They cover different work, so here is what each one decided.',foot:'No decision affects another',rows:decided}
+  if(files.length)a.p+=` I left out ${and(files.map(name))}, since I can only compare meetings here.`
+  const d=[...new Set(m.map(i=>i.short))],short=d.length<2?d[0]:d[0]+' to '+d.at(-1).replace('Dec ','')
+  a.title=(a.changed?'What changed, ':'Comparison, ')+short
+  return a
+}
+// Open to-dos come from the notes, so ticking or rewriting one changes the answer
+const due=['Today','Tomorrow','Wednesday']
+function open(l){
+  const t=l.flatMap(i=>(i.todo||[]).filter(t=>!t[2]&&t[0].trim())).sort((a,b)=>(due.indexOf(a[1])+9)%9-(due.indexOf(b[1])+9)%9),n=t.length
+  if(!n)return {h:'Nothing. You’re all caught up.'}
+  const w=['One','Two','Three','Four','Five','Six'][n-1]||n
+  return {h:n<2?'One thing, and it’s yours.':n<3?`${w} things, and both are yours.`:`${w} things, and they’re all yours.`,list:t.map(t=>[t[0],t[1]])}
+}
+const why={h:'Their new VP wants to review the contract first.',p:'Jonas thinks a firm SSO date and a direct call would be enough to restart it. That part starts at 4:12.'}
+const order=()=>all().map(i=>i.id).reverse()
+const picks=()=>[...S.picked].sort((a,b)=>order().indexOf(a)-order().indexOf(b)).map(get)
+const name=i=>i.t.trim()||'Untitled'
+const people=i=>i.who+(i.plus?` +${i.plus}`:'')
+
+const visible=i=>{
+  if(S.tab==='Meetings'&&i.k!=='meet')return false
+  if(S.tab==='Files'&&i.k==='meet')return false
+  if(S.space&&i.sp!==S.space)return false
+  const hay=[i.t,label[i.k],label[i.k]+'s',i.who,i.st,i.sum,...(i.files||[]).filter(unbinned).map(f=>attached[f].t+' '+label[attached[f].k])].join(' ').toLowerCase()
+  return S.find.toLowerCase().split(/\s+/).filter(w=>w&&!['by','from','the','with'].includes(w)).every(w=>hay.includes(w))
+}
+// Rows and headings are made once and kept, so a checkbox can finish drawing while the list changes
+const kept=new Map()
+const keep=(k,html)=>{if(!kept.has(k)){const t=document.createElement('template');t.innerHTML=html.trim();kept.set(k,t.content.firstChild)}return kept.get(k)}
+function row(i,d){
+  const m=i.k==='meet'
+  const el=keep(i.id,`<div class="row ${m?'m':''}" data-id="${i.id}"><button class="go" data-go="${i.id}" aria-label="${esc(i.t)}, ${d.full}${m?', hosted by '+runs(i):''}"></button>
+    <span class="tile ${m?'':'file'}"><button class="box" data-pick="${i.id}" role="checkbox" aria-label="Pick ${esc(i.t)}, ${d.full}"><i>${ic('check')}</i></button><span class="face" ${m?`style="background:${host[runs(i)]}"`:''}>${m?photo[runs(i)]?`<img src="${photo[runs(i)]}" alt="">`:i.who[0]:ic(i.k)}</span></span>
+    <span class="txt"><b>${esc(i.t)}</b><span>${i.warn?`<span class="warn">${i.st}</span>`:`${i.at} · ${esc(people(i))}${i.st?' · '+i.st:''}`}</span></span><button class="more" data-menu="row" data-id="${i.id}" aria-haspopup="menu" aria-label="More for ${esc(i.t)||'Untitled'}">${ic('more')}</button></div>`)
+  const on=S.picked.includes(i.id)
+  const t=el.querySelector('.txt b');if(t.textContent!==name(i)){t.textContent=name(i);el.querySelector('.more').setAttribute('aria-label','More for '+name(i))}
+  el.classList.toggle('on',on);el.classList.toggle('cur',!S.picked.length&&S.cur===i.id)
+  el.querySelector('.box').setAttribute('aria-checked',on)
+  return el
+}
+$('#tabs').innerHTML=['All','Meetings','Files'].map(t=>`<button data-tab="${t}">${t}</button>`).join('')+'<i></i>'
+// Two springs, one per end. The end facing the new tab is stiffer, so the line stretches there first
+const ink=[{x:0,v:0,keep:1},{x:0,v:0,keep:1}]
+function underline(move){
+  const t=$(`[data-tab="${S.tab}"]`),to=[t.offsetLeft,t.offsetLeft+t.offsetWidth]
+  if(ink[0].to===to[0]&&ink[1].to===to[1])return
+  const right=to[0]>ink[0].x
+  const set=()=>{const l=$('#tabs i');l.style.left=ink[0].x+'px';l.style.width=Math.max(4,ink[1].x-ink[0].x)+'px'}
+  ink.forEach((s,n)=>{
+    const lead=right===!!n;Object.assign(s,{to:to[n],set,rest:false,k:lead?420:170,c:lead?34:23})
+    if(!move||calm.matches){s.x=to[n];s.v=0}
+    springs.set('ink'+n,s)
+  })
+  set();wake()
+}
+document.fonts?.ready.then(()=>underline())
+const here=document.createElement('div'),spot={x:0,v:0,keep:1,k:620,c:46,set:y=>here.style.translate=`0 ${y}px`}
+here.id='here'
+let at=null
+function settle(){
+  const el=$('#list .row.cur'),id=el?.dataset.id||null
+  here.classList.toggle('on',!!el)
+  if(el){
+    spot.to=el.offsetTop
+    // slide only when you open a different row. If the list itself changed, or nothing was selected, just be there
+    if(!at||at===id||calm.matches){spot.x=spot.to;spot.v=0;spot.set(spot.x)}
+    spot.rest=false;springs.set('here',spot);wake()
+  }
+  at=id
+}
+function side(){
+  $('.where').innerHTML=(S.space||'Notebook')+ic('down')
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===S.tab))
+  const want=days.flatMap(d=>{const its=d.items.filter(visible);return its.length?[keep('day '+d.d,`<h2>${d.d}</h2>`),...its.map(i=>row(i,d))]:[]})
+  if(!want.length)want.push(keep('none','<p class="none">Nothing matches that. Try a name, a person or a type.</p>'))
+  want.unshift(here)
+  const list=$('#list'),now=[...list.children]
+  if(want.length!==now.length||want.some((n,i)=>n!==now[i]))list.replaceChildren(...want)
+  list.classList.toggle('picking',S.picked.length>0)
+  settle()
+}
+const field=(i,f)=>f.startsWith('more.')?[i.more[f.slice(5)],2]:f.startsWith('todo.')?[i.todo[f.slice(5)],0]:[i,f]
+const edit=(tag,i,f,ph,c='')=>{const [o,k]=field(i,f);return `<${tag} class="${c}" contenteditable="plaintext-only" spellcheck="false" data-edit="${i.id}" data-f="${f}" data-ph="${ph}">${esc(o[k])}</${tag}>`}
+const todo=(i,t,n)=>`<li><button data-todo="${i.id}" data-n="${n}" role="checkbox" aria-checked="${!!t[2]}" aria-label="Done"><i></i></button><div>${edit('em',i,'todo.'+n,'To-do')}</div><span>${t[1]}</span></li>`
+let shown={ids:[],cmp:false}
+function page(move,top){
+  const old=$('#page>.doc'),before=shown,many=S.picked.length>1
+  // where everything is on screen right now, mid-move or not
+  const at=new Map(before.ids.map(id=>[id,box(old.querySelector(`.top [data-col="${id}"]`))]))
+  const titles=new Map(before.ids.map(id=>[id,box(old.querySelector(`.top [data-col="${id}"] b`))]))
+  const table=box(old?.querySelector('.cmp')),docTop=box(old)?.top
+  render(many)
+  shown={ids:many?picks().map(i=>i.id):[],cmp:S.cmp}
+  if(top)$('#page').scrollTo(0,0)
+  if(!move){land();return}
+  const gone=before.ids.filter(id=>!S.picked.includes(id))
+  gone.forEach(id=>{if(rowTitle(id))fly(id,titles.get(id))})
+  if(!many){springs.forEach((s,k)=>{if(!s.keep)springs.delete(k)});fade($('#page>.doc'),0,160,0);return}
+  const doc=$('#page>.doc'),cols=shown.ids,swap=before.ids.length&&before.cmp!==S.cmp
+  if(!before.ids.length)doc.querySelectorAll('.eyebrow,h1,.lab .in').forEach(e=>fade(e,40))
+  if(table)slide('table',table.top-box(doc.querySelector('.cmp')).top,y=>{const c=$('#page>.doc>.cmp');if(c)c.style.translate=`0 ${y}px`})
+  cols.forEach((id,n)=>{
+    const cells=[...doc.querySelectorAll(`[data-col="${id}"]`)],head=cells[0],body=cells.slice(1),was=at.get(id),now=box(head)
+    if(was){
+      slide('col '+id,was.left-now.left,x=>document.querySelectorAll(`#page>.doc>.cmp [data-col="${id}"]`).forEach(c=>c.style.translate=x+'px 0'))
+      if(!swap&&Math.abs(was.width-now.width)>1)body.forEach(c=>fade(c,0,220,0)) // the text wrapped again
+    }else{
+      if(fly(id))fade(head.querySelector('span'),210);else fade(head)
+      body.forEach((c,r)=>swap||fade(c,120+r*40))
+    }
+    // Fred fills in one meeting at a time, oldest first, so the newest answer lands last
+    if(swap)body.forEach((c,r)=>fade(c,90+(n*body.length+r)*40+(S.cmp&&n===cols.length-1?80:0),240,6))
+    if(fliers.has(id)&&!fliers.get(id).out)fliers.get(id).move(0)
+  })
+  if(swap){
+    const was=document.createElement('div');was.className='was';was.inert=true;was.append(...old.children)
+    doc.append(was);was.style.top=docTop-box(doc).top+72+'px'
+    was.querySelectorAll('.was').forEach(w=>w.remove())
+    was.animate([{opacity:1},{opacity:0}],{duration:110,fill:'forwards'}).onfinish=()=>was.remove()
+    doc.querySelectorAll(':scope>.eyebrow,:scope>h1,:scope>.lede').forEach((e,n)=>fade(e,70+n*30))
+    doc.querySelectorAll(':scope>.cmp .lab').forEach(e=>fade(e.firstElementChild,70))
+    ;[...doc.querySelectorAll(':scope>.cmp>*')].slice(2*(cols.length+1)).forEach(e=>e.animate([{borderTopColor:'transparent'},{}],{duration:160,delay:80,fill:'backwards'}))
+    fade(doc.querySelector(':scope>.acts'),S.cmp?90+cols.length*120+120:0)
+  }
+}
+function render(many){
+  $('#dock').classList.toggle('wide',many)
+  if(many){
+    const p=picks(),cols=p.length,a=S.cmp&&compare(p)
+    const grid=`grid-template-columns:104px repeat(${cols},minmax(${cols>3?160:0}px,1fr))`
+    const top=`<span class="top"></span>`+p.map(i=>`<div class="top"><div class="in" data-col="${i.id}"><button data-go="${i.id}"><b>${esc(name(i))}</b><span>${i.short||dayOf(i.id).full.split(', ')[1]}, ${i.at}</span></button></div></div>`).join('')
+    const body=S.cmp
+      ?Object.entries(a.rows).map(([l,r])=>`<span class="lab"><span class="in">${l}</span></span>`+p.map(i=>`<p class="big ${r[i.id]?(i.id===a.last?'last':''):'nil'}"><span class="in" data-col="${i.id}">${r[i.id]||(i.k==='meet'?'Not discussed':'Not a meeting')}</span></p>`).join('')).join('')
+      :`<span class="lab"><span class="in">Summary</span></span>`+p.map(i=>`<p><span class="in" data-col="${i.id}">${esc(i.sum||`${label[i.k]} by ${i.who}.`)}</span></p>`).join('')+(p.some(i=>i.todo?.length)?`<span class="lab"><span class="in">For you</span></span>`+p.map(i=>`<div><ul class="in" data-col="${i.id}">${(i.todo||[]).map((t,n)=>`<li class="${t[2]?'done':''}">${esc(t[0])}</li>`).join('')||'<li>Nothing</li>'}</ul></div>`).join(''):'')
+    const kind=p.every(i=>i.k==='meet')?'meetings':'items'
+    $('#page').innerHTML=`<article class="doc wide"><p class="eyebrow">${S.cmp?`Fred compared ${p.filter(i=>i.k==='meet').length} meetings`:`${cols} ${kind}`}</p><h1>${a?a.h:'Side by side'}</h1>
+      ${a?`<p class="lede">${esc(a.p)}</p>`:''}
+      <div class="cmp" style="${grid}">${top}${body}</div>
+      ${a?`<div class="acts"><span>${a.foot}</span><button data-copy aria-label="Copy"><span class="roll"><span>Copy</span><span>Copied</span></span></button><button class="main" data-save>Save to Notebook</button></div>`:''}</article>`
+    return
+  }
+  const i=get(S.cur)
+  if(i.k==='meet'){
+    $('#page').innerHTML=`<article class="doc"><p class="eyebrow">${dayOf(i.id).full}, ${i.at}</p>${edit('h1',i,'t','Untitled')}
+     <p class="eyebrow" style="margin-top:8px">${i.len} min with ${esc(i.who.replace(', ',i.plus?', ':' and '))}${i.plus?` and ${i.plus} others`:''}</p>
+     ${edit('p',i,'sum','Add a summary','lede')}
+     ${i.todo.length?`<section class="block"><h2>For you</h2><ul class="todo">${i.todo.map((t,n)=>todo(i,t,n)).join('')}</ul></section>`:''}
+     ${i.files.some(unbinned)?`<section class="block" style="margin-top:28px"><h2>Made from this meeting</h2><div class="made">${i.files.filter(unbinned).map(f=>`<button class="chipfile" data-go="${f}">${ic(attached[f].k)}${esc(name(attached[f]))}</button>`).join('')}</div></section>`:''}
+     <div style="margin-top:36px">${i.more.map((m,n)=>`<section class="topic"><h2>${esc(m[0])}<button data-soon aria-label="Play from ${m[1]}">${m[1]}</button></h2>${edit('p',i,'more.'+n,'Add a note')}</section>`).join('')}</div></article>`
+  }else{
+    const src=i.from&&get(i.from)
+    $('#page').innerHTML=`<article class="doc"><p class="eyebrow">${ic(i.k)}${label[i.k]}${i.st?' · '+i.st:''}</p>${edit('h1',i,'t','Untitled')}
+     <p class="eyebrow" style="margin-top:8px">${esc(i.who)}, ${i.at==='Just now'?'just now':(dayOf(i.id)?dayOf(i.id).full+', ':'')+i.at}</p>
+     ${i.text?`<div class="body ${i.text.join('')?'':'blank'}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Document" data-edit="${i.id}" data-f="text" data-ph="Start writing">${i.text.map(t=>`<p>${esc(t)||'<br>'}</p>`).join('')}</div>`:`<button class="solid" data-soon>Open ${label[i.k].toLowerCase()}</button>`}
+     ${src?`<section class="block"><h2>Made from</h2><div class="made"><button class="chipfile" data-go="${src.id}">${esc(name(src))}, ${src.short}</button></div></section>`:''}</article>`
+  }
+}
+// A quick look at the row you picked, then back
+let look
+function glance(id){
+  const r=box($(`#list [data-id="${id}"]`)),b=box($('.bot')),e=$('.eyes');if(!r||calm.matches)return
+  const x=r.left+r.width/2-b.left,y=r.top+r.height/2-b.top,d=Math.hypot(x,y)||1
+  e.style.transform=`translate(${x/d*1.3}px,${y/d*1.1}px)`
+  clearTimeout(look);look=setTimeout(()=>e.style.transform='',650)
+}
+let hinted='',said=null
+function fred(){
+  const n=S.picked.length
+  const scope=n>1?`These ${n}`:S.wide?'All of Notebook':get(S.cur).k==='meet'?'This meeting':'This file'
+  $('#scope').innerHTML=esc(scope)+ic('down');$('#scope').style.display=n>1?'none':''
+  $('#q').placeholder=n>1?(S.cmp?'Ask a follow-up':`Ask Fred about these ${n}`):S.wide?'Ask, find, or make something':'Ask Fred about this, or have Fred make something'
+  ready()
+  const h=S.reply?[]:n>1?(S.cmp?[]:['What changed between them?','What’s still open?']):S.focus?(S.wide?['What do I owe people this week?']:S.cur==='p21'?['Why did Northwind pause?','What do I owe people this week?']:['What do I owe people this week?']):[]
+  if(hinted!==h.join()){hinted=h.join();$('#hints').innerHTML=h.map(x=>`<button data-ask="${x}">${x}</button>`).join('');if(h.length)fade($('#hints'),0,160,2)}
+  const r=S.reply;if(r===said)return
+  $('#reply').innerHTML=r?`<h2>${r.h}</h2>${r.p?`<p>${r.p}</p>`:''}${r.list?`<ul>${r.list.map(l=>`<li>${l[0]}<span>${l[1]}</span></li>`).join('')}</ul>`:''}`:''
+  said=r
+  if(r&&!calm.matches){const b=$('#reply'),H=b.offsetHeight;b.animate([{height:0,paddingBlock:0,opacity:0,overflow:'hidden'},{height:H+'px',opacity:1,overflow:'hidden'}],{duration:260,easing:EASE})}
+}
+const draw=move=>{side();page(move);fred()}
+// A new page you never wrote in goes away when you leave it
+function tidy(to){
+  const i=get(S.cur);if(!i?.mine||to===i.id||name(i)!=='Untitled'||i.text.join('').trim())return
+  days[0].items=days[0].items.filter(x=>x!==i);kept.delete(i.id);S.cur=all()[0]?.id
+}
+function blank(){
+  const id='d'+Date.now();tidy()
+  if(S.tab==='Meetings')S.tab='All'
+  S.find=$('#find').value=''
+  days[0].items.unshift({id,k:'doc',t:'',at:'Just now',who:'You',mine:1,sp:S.space||'Private',text:['']})
+  go(id);underline(true);$('#list').scrollTo(0,0)
+  if(!calm.matches)$(`#list [data-id="${id}"]`)?.animate([{height:0,opacity:0},{height:'52px',opacity:1}],{duration:260,easing:EASE})
+  fade($('#page>.doc'),0,160,0);$('#page h1').focus()
+}
+// A quiet word where nothing would have happened
+let hush
+function note(b,r){
+  const n=$('#note'),rail=b.closest('#rail');n.hidden=false;n.textContent='';n.textContent='Not part of this prototype'
+  document.querySelector('.noted')?.classList.remove('noted');b.classList.add('noted')
+  const w=n.offsetWidth
+  n.style.left=(rail?r.right+8:Math.min(innerWidth-w-8,Math.max(8,r.left+r.width/2-w/2)))+'px'
+  n.style.top=(rail?r.top+4:r.bottom+36>innerHeight?r.top-34:r.bottom+6)+'px'
+  n.getAnimations().forEach(a=>a.cancel());fade(n,0,140,2)
+  clearTimeout(hush);hush=setTimeout(()=>{n.hidden=true;b.classList.remove('noted')},1600)
+}
+// Rest on a meeting's tile to see who hosted it
+let rest
+const untip=()=>{clearTimeout(rest);$('#tip').hidden=true}
+function tip(tile){
+  const i=get(tile.closest('.row').dataset.id),t=$('#tip');if(i?.k!=='meet')return
+  clearTimeout(rest);rest=setTimeout(()=>{
+    if(!tile.isConnected)return
+    t.innerHTML=`Hosted by ${esc(runs(i))} <span>· Click to ${S.picked.includes(i.id)?'unpick':'pick'}</span>`;t.hidden=false
+    const r=tile.getBoundingClientRect();t.style.left=r.left+'px';t.style.top=(r.bottom+42>innerHeight?r.top-34:r.bottom+6)+'px'
+    fade(t,0,140,2)
+  },350)
+}
+$('#list').addEventListener('mouseover',e=>{const t=e.target.closest('.tile');if(t&&!t.contains(e.relatedTarget))tip(t)})
+$('#list').addEventListener('mouseout',e=>{const t=e.target.closest('.tile');if(t&&!t.contains(e.relatedTarget))untip()})
+$('#list').addEventListener('focusin',e=>{if(e.target.matches('.box:focus-visible'))tip(e.target.closest('.tile'))})
+$('#list').addEventListener('focusout',untip)
+$('#list').addEventListener('scroll',untip,{passive:true})
+document.addEventListener('pointerdown',untip)
+document.addEventListener('keydown',untip)
+/* The "..." menu on a row */
+let binned=null,bye
+function rename(id){
+  if(S.cur!==id||S.picked.length)go(id)
+  const h=$('#page h1');h.focus();getSelection().selectAllChildren(h)
+}
+function copy(id){
+  const i=structuredClone(get(id)),n='c'+Date.now();delete i.st;delete i.warn
+  if(S.tab==='Meetings')S.tab='All'
+  days[0].items.unshift({...i,id:n,t:name(i)+' copy',at:'Just now',who:'You'});go(n);underline(true);$('#list').scrollTo(0,0)
+}
+function bin(id){
+  const day=dayOf(id),n=day.items.findIndex(i=>i.id===id),seen=all().filter(visible).map(i=>i.id),at=seen.indexOf(id)
+  binned={day,n,item:day.items[n],cur:S.cur};day.items.splice(n,1)
+  if(S.cur===id||!get(S.cur)){const next=seen[at+1]||seen[at-1]||all()[0]?.id;next?go(next):blank()}else draw()
+  $('#gone').hidden=false;fade($('#gone'),0,160,6)
+  clearTimeout(bye);bye=setTimeout(()=>$('#gone').hidden=true,6000)
+}
+function unbin(){
+  $('#gone').hidden=true;if(!binned)return
+  const {day,n,item,cur}=binned;day.items.splice(n,0,item);binned=null
+  get(cur)?go(cur):draw()
+}
+function go(id){tidy(id);S.cur=id;S.picked=[];S.cmp=false;S.reply=null;draw();$('#page').scrollTo(0,0)}
+function pick(id){
+  tidy(id)
+  if(!S.picked.length&&S.cur!==id&&get(S.cur).k==='meet'&&all().includes(get(S.cur)))S.picked=[S.cur] // what you are reading counts as the first pick
+  S.picked=S.picked.includes(id)?S.picked.filter(x=>x!==id):[...S.picked,id]
+  if(S.picked.length===1){S.cur=S.picked[0]}
+  S.cmp=false;S.reply=null;draw(true);glance(id);document.querySelector(`[data-pick="${id}"]`)?.focus({preventScroll:true})
+}
+// The answer's headline shrinks into its new row
+function filed(id,el,from){
+  fade($('#page>.doc'),190,200,0) // once the headline has left
+  const row=$(`#list [data-id="${id}"]`);if(!row||calm.matches)return
+  row.animate([{height:0,opacity:0},{height:'52px',opacity:1}],{duration:300,easing:EASE})
+  row.querySelector('.txt').animate([{opacity:0},{opacity:0,offset:.6},{opacity:1}],{duration:420})
+  $('#fly').append(el)
+  const x={x:from.left,v:0},y={x:from.top,v:0},s={x:100,v:0}
+  const f={el,move(dt){
+    const b=row.querySelector('.txt b');if(!b.isConnected)return false
+    const r=box(b),on=[step(x,r.left,dt),step(y,r.top,dt),step(s,43.75,dt)].some(Boolean) // 32px down to 14px
+    el.style.transform=`translate(${x.x}px,${y.x}px) scale(${s.x/100})`
+    el.style.opacity=Math.min(1,Math.max(0,(Math.hypot(r.left-x.x,r.top-y.x)-24)/140))
+    return on
+  }}
+  fliers.set('saved',f);f.move(0);wake()
+}
+const ready=()=>$('#send').classList.toggle('go',!!$('#q').value.trim()||S.files.length>0)
+/* Attached files. They never leave this page, and Fred says he hasn't read them */
+const kind=n=>/\.(csv|xlsx?|numbers)$/i.test(n)?'sheet':/\.(pptx?|key)$/i.test(n)?'slides':'doc'
+function chips(fresh=0){
+  $('#files').innerHTML=S.files.map((f,n)=>`<li title="${esc(f.name)}">${ic(kind(f.name))}<span>${esc(f.name)}</span><button type="button" data-unclip="${n}" aria-label="Remove ${esc(f.name)}">${ic('x')}</button></li>`).join('')
+  ;[...$('#files').children].slice(S.files.length-fresh).forEach((e,n)=>fade(e,n*30,160,3))
+  ready()
+}
+function attach(list){
+  const add=[...list].filter(f=>!S.files.some(x=>x.name===f.name&&x.size===f.size));if(!list.length)return
+  S.files.push(...add);chips(add.length);$('#q').focus()
+}
+$('#pickfile').addEventListener('change',e=>{attach(e.target.files);e.target.value=''})
+// Drop a file anywhere. Without this the browser would leave the page to open it
+const carries=e=>e.dataTransfer?.types.includes('Files')
+let over=0
+document.addEventListener('dragenter',e=>{if(carries(e)){over++;document.body.classList.add('drop')}})
+document.addEventListener('dragleave',e=>{if(carries(e)&&--over<=0){over=0;document.body.classList.remove('drop')}})
+document.addEventListener('dragover',e=>{if(carries(e))e.preventDefault()})
+document.addEventListener('drop',e=>{if(!carries(e))return;e.preventDefault();over=0;document.body.classList.remove('drop');attach(e.dataTransfer.files)})
+$('#q').addEventListener('paste',e=>{if(e.clipboardData.files.length){e.preventDefault();attach(e.clipboardData.files)}})
+function ask(q){
+  const had=S.files.map(f=>f.name);S.files=[];chips()
+  answer(q)
+  if(!had.length)return
+  const them=had.length>1?`these ${had.length} files`:esc(had[0]),it=had.length>1?'them':'it'
+  if(!q)S.reply={h:`What should I do with ${them}?`,p:`This prototype can’t open files. The real Fred would read ${it} alongside your meetings.`}
+  else if(!S.reply)S.reply={h:`I haven’t read ${them}.`,p:'The answer above comes from your meetings alone. This prototype can’t open files.'}
+  else S.reply={...S.reply,p:`${S.reply.p?S.reply.p+' ':''}I haven’t read ${them}, since this prototype can’t open files.`}
+  fred()
+}
+function answer(q){
+  $('#q').value=''
+  if(!q)return
+  const many=S.picked.length>1,p=many?picks():[get(S.cur)],say=(h,p)=>({h,p})
+  const is=x=>x.test(q.toLowerCase())
+  if(is(/chang|differ|compar|versus|\bvs\b/)){
+    if(many&&compare(p)){S.cmp=true;S.reply=null;page(true,true);fred();return}
+    S.reply=say('I need at least two meetings for that.','Point at a meeting in the list and tick its box. The one you’re reading counts too.')
+  }
+  else if(is(/owe|this week/))S.reply=open(all())
+  else if(is(/open|to-?do|left|next|action|outstanding/))S.reply=open(S.wide&&!many?all():p)
+  else if(is(/why.*(pause|northwind|risk)|(pause|northwind|risk).*why/))S.reply=why
+  else if(!many&&p[0].sum&&is(/summar|about|happen|recap|tl;?dr/))S.reply=say(name(p[0]),p[0].sum)
+  else S.reply=say('I only know a few answers in this prototype.',many?'Try asking what changed between them, or what’s still open.':'Try asking what’s still open or what you owe people this week. Or pick a few meetings and ask what changed.')
+  fred()
+}
+const menus={
+ new:[['doc','Document','doc'],['sheet','Sheet'],['slides','Slides'],['form','Form'],0,['in','Import']],
+ where:()=>[['book','Notebook',''],0,['space','Sales','Sales'],['space','Product','Product'],['lock','Private','Private'],0,['plus','New teamspace']],
+ me:()=>[['','Settings'],['','Invite people'],['','Trash'],['','Help'],0,['',document.documentElement.dataset.theme==='dark'?'Light theme':'Dark theme','theme']],
+ row:b=>[['','Rename','rename'],...(get(b.dataset.id).k==='meet'?[]:[['','Duplicate','copy']]),['','Share'],0,['','Move to Trash','bin']],
+ scope:()=>[['',get(S.cur).k==='meet'?'This meeting':'This file','this'],['','All of Notebook','wide']]
+}
+const menu=$('#menu');let from=null
+// However the menu closes, its button stops looking pressed
+new MutationObserver(()=>{if(menu.hidden&&from){from.removeAttribute('aria-expanded');from=null}}).observe(menu,{attributes:true,attributeFilter:['hidden']})
+function pop(b){
+  const k=b.dataset.menu,list=typeof menus[k]==='function'?menus[k](b):menus[k]
+  menu.innerHTML=list.map(m=>m?`<button role="menuitem" data-act="${k}" data-val="${m[2]??'-'}">${m[0]?ic(m[0]):''}${m[1]}${(k==='where'&&m[2]===S.space)||(k==='scope'&&(m[2]==='wide')===S.wide)?ic('check'):''}</button>`:'<hr>').join('')
+  menu.hidden=false;from=b;b.setAttribute('aria-expanded',true)
+  const r=b.getBoundingClientRect(),H=menu.offsetHeight
+  menu.style.left=Math.max(8,k==='scope'||k==='new'?r.right-208:r.left)+'px'
+  menu.style.top=(k==='scope'||r.bottom+4+H>innerHeight-8?r.top-H-(k==='scope'?8:4):r.bottom+4)+'px'
+}
+$('#rail').innerHTML=`<button class="me" data-menu="me" aria-label="Account"><i>A</i></button><button data-soon aria-label="Apps">${ic('grid')}</button><hr>`+
+ [['home','Home'],['cal','Scheduler'],['play','Soundbites'],['people','Contacts'],['book','Notebook'],['spark','AI Skills'],['bars','Analytics'],['bot','Voice Agents']].map(([i,t])=>`<button ${t==='Notebook'?'aria-current="true"':'data-soon'} aria-label="${t}">${ic(i)}</button>`).join('')+
+ `<span></span><button data-soon aria-label="Integrations">${ic('layers')}</button><button data-soon aria-label="Settings">${ic('gear')}</button>`
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button'),was=!menu.hidden&&from===b,on=from?.dataset.id,r=b?.getBoundingClientRect();menu.hidden=true;from?.removeAttribute('aria-expanded')
+  if(!b)return
+  const d=b.dataset
+  if(d.menu){if(!was)pop(b)}
+  else if(d.act){
+    if(d.val==='-')note(b,r)
+    else if(d.act==='row')({rename,copy,bin})[d.val](on)
+    else if(d.act==='where'){S.space=d.val;side()}
+    if(d.val==='doc')blank()
+    if(d.act==='scope'){S.wide=d.val==='wide';S.reply=null;fred();$('#q').focus()}
+    if(d.val==='theme')document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'':'dark'
+  }
+  else if(d.tab){S.tab=d.tab;side();underline(true)}
+  else if(d.pick)pick(d.pick)
+  else if(d.go){(e.metaKey||e.ctrlKey||e.shiftKey)&&b.classList.contains('go')?pick(d.go):go(d.go)}
+  else if(d.todo){const t=get(d.todo).todo[d.n];t[2]=t[2]?0:1;b.setAttribute('aria-checked',!!t[2])}
+  else if(d.ask)ask(d.ask)
+  else if('clip' in d)$('#pickfile').click()
+  else if(d.unclip){S.files.splice(d.unclip,1);chips();$('#q').focus()}
+  else if('soon' in d)note(b,r)
+  else if('undo' in d)unbin()
+  else if('copy' in d){navigator.clipboard?.writeText((a=>`${a.h}. ${a.p}`)(compare(picks()))).then(()=>{b.classList.add('copied');b.setAttribute('aria-label','Copied');clearTimeout(b.t);b.t=setTimeout(()=>{b.classList.remove('copied');b.setAttribute('aria-label','Copy')},1600)},()=>{})}
+  else if('save' in d){
+    const id='s'+Date.now(),h=$('#page h1'),from=box(h),head=h.cloneNode(true)
+    const p=picks(),a=compare(p)
+    days[0].items.unshift({id,k:'doc',t:a.title,at:'Just now',who:'Fred, for you',sp:'Private',text:[a.h+'. '+a.p,...p.filter(i=>i.k==='meet').map(i=>`${name(i)}, ${i.short}. ${Object.entries(a.rows).filter(([,r])=>r[i.id]).map(([l,r])=>`${l}: ${r[i.id]}`).join('. ')||'Not discussed'}.`)]})
+    go(id);$('#list').scrollTo(0,0);filed(id,head,from)
+  }
+})
+// Typing writes straight to the notes, so the list, search, side by side and Fred all see it
+document.execCommand('defaultParagraphSeparator',false,'p')
+$('#page').addEventListener('input',e=>{
+  const el=e.target.closest('[data-edit]');if(!el)return
+  const i=get(el.dataset.edit),f=el.dataset.f
+  if(f==='text'){
+    if(!el.querySelector('p'))document.execCommand('formatBlock',false,'p')
+    i.text=[...el.children].map(p=>p.textContent);el.classList.toggle('blank',i.text.length<2&&!i.text.join(''));return
+  }
+  if(!el.textContent)el.replaceChildren()
+  const [o,k]=field(i,f);o[k]=el.textContent.replace(/\s+/g,' ')
+  if(f==='t'&&dayOf(i.id))side()
+})
+$('#page').addEventListener('paste',e=>{if(e.target.closest('.body')){e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))}})
+$('#page').addEventListener('beforeinput',e=>{if(e.inputType.startsWith('format'))e.preventDefault()}) // plain notes, no formatting
+const caret=(el,end)=>{el.closest('[contenteditable]').focus();const s=getSelection();s.selectAllChildren(el);end?s.collapseToEnd():s.collapseToStart()}
+$('#page').addEventListener('keydown',e=>{
+  const el=e.target.closest('[data-edit]');if(!el||e.isComposing)return
+  const i=get(el.dataset.edit),[f,n]=el.dataset.f.split('.')
+  if(f==='text')return
+  if(f==='todo'&&(e.key==='Enter'||e.key==='Backspace'&&!el.textContent)){
+    e.preventDefault()
+    if(e.key==='Backspace'&&i.todo.length<2)return
+    const at=e.key==='Enter'?+n+1:Math.max(0,n-1)
+    if(e.key==='Enter')i.todo.splice(at,0,['',''])
+    else i.todo.splice(n,1)
+    $('.todo').innerHTML=i.todo.map((t,n)=>todo(i,t,n)).join('')
+    caret($(`.todo [data-f="todo.${at}"]`),true)
+  }else if(e.key==='Enter'){
+    e.preventDefault();const b=f==='t'&&$('.body');b?caret(b.firstElementChild||b):el.blur()
+  }
+})
+$('#ask').addEventListener('submit',e=>{e.preventDefault();const v=$('#q').value.trim().replace(/'/g,'’');if(v||S.files.length)ask(v)})
+$('#q').addEventListener('input',ready)
+$('#q').addEventListener('focus',()=>{S.focus=true;fred()})
+$('#q').addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement.closest('#hints'))return;S.focus=false;fred()},150))
+$('#find').addEventListener('input',e=>{S.find=e.target.value;side()})
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();$('#find').focus();return}
+  if(e.key==='Escape'){if(e.target.closest('[contenteditable]'))e.target.blur();else if(!menu.hidden)menu.hidden=true;else if(S.reply){S.reply=null;fred()}else if(S.find){S.find=$('#find').value='';side()}else if(S.picked.length){go(S.cur)}return}
+  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&!e.target.closest('input,[contenteditable]')&&menu.hidden){
+    const v=all().filter(visible).map(i=>i.id);if(!v.length)return
+    e.preventDefault();const n=v.indexOf(S.cur);go(v[Math.max(0,Math.min(v.length-1,n+(e.key==='ArrowDown'?1:-1)))])
+    document.querySelector(`[data-go="${S.cur}"]`)?.scrollIntoView({block:'nearest'})
+  }
+})
+// #picked, #answer and #dark open the page in the states shown in the frames
+if(/dark/.test(location.hash))document.documentElement.dataset.theme='dark'
+if(/picked|answer/.test(location.hash))S.picked=['p14','n18','p21']
+if(/answer/.test(location.hash))S.cmp=true
+draw();underline()
+}
+</script>
+</body>
+</html>
