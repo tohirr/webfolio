@@ -447,7 +447,7 @@ const all=()=>days.flatMap(d=>d.items)
 const state=i=>[i.pub&&'Published',i.st,i.view&&'Can view'].filter(Boolean)
 const get=id=>all().find(i=>i.id===id)||attached[id]
 // The readout has its own row, so binning it takes it out of the meeting too
-const unbinned=f=>f!=='read'||all().some(i=>i.id===f)
+const unbinned=f=>f!=='read'&&!!attached[f]||all().some(i=>i.id===f)
 const dayOf=id=>days.find(d=>d.items.some(i=>i.id===id))
 const S={tab:'All',space:'',find:'',cur:'p21',picked:[],cmp:false,reply:null,wide:false,files:[]}
 
@@ -533,7 +533,7 @@ const visible=i=>{
   if(S.tab==='Meetings'&&i.k!=='meet')return false
   if(S.tab==='Files'&&i.k==='meet')return false
   if(S.space&&i.sp!==S.space)return false
-  const hay=[i.t,label[i.k],label[i.k]+'s',i.who,...state(i),i.sum,...(i.files||[]).filter(unbinned).map(f=>attached[f].t+' '+label[attached[f].k])].join(' ').toLowerCase()
+  const hay=[i.t,label[i.k],label[i.k]+'s',i.who,...state(i),i.sum,...(i.files||[]).filter(unbinned).map(f=>get(f).t+' '+label[get(f).k])].join(' ').toLowerCase()
   const d=dayOf(i.id),name=(i.t+' '+i.who).toLowerCase()
   // A finished date looks at the day, and still finds names like "What changed, Dec 14 to 21"
   return terms(S.find).every(t=>t.when&&d&&t.when(dateOf(d))||(t.whole?name:hay).includes(t.w))
@@ -659,7 +659,7 @@ function render(many){
      <p class="eyebrow" style="margin-top:8px">${i.len} min with ${esc(i.who.replace(', ',i.plus?', ':' and '))}${i.plus?` and ${i.plus} others`:''}</p>
      ${edit('p',i,'sum','Add a summary','lede')}
      ${i.todo.length?`<section class="block"><h2>For you</h2><ul class="todo">${i.todo.map((t,n)=>todo(i,t,n)).join('')}</ul></section>`:''}
-     ${i.files.some(unbinned)?`<section class="block" style="margin-top:28px"><h2>Made from this meeting</h2><div class="made">${i.files.filter(unbinned).map(f=>`<button class="chipfile" data-go="${f}">${ic(attached[f].k)}${esc(name(attached[f]))}</button>`).join('')}</div></section>`:''}
+     ${i.files.some(unbinned)?`<section class="block" style="margin-top:28px"><h2>Made from this meeting</h2><div class="made">${i.files.filter(unbinned).map(f=>`<button class="chipfile" data-go="${f}">${ic(get(f).k)}${esc(name(get(f)))}</button>`).join('')}</div></section>`:''}
      <div style="margin-top:36px">${i.more.map((m,n)=>`<section class="topic"><h2>${esc(m[0])}<button data-soon aria-label="Play from ${m[1]}">${m[1]}</button></h2>${edit('p',i,'more.'+n,'Add a note')}</section>`).join('')}</div></article>`
   }else{
     const src=i.from&&get(i.from)
@@ -684,7 +684,7 @@ function fred(){
   $('#scope').innerHTML=esc(scope)+ic('down');$('#scope').style.display=n>1?'none':''
   $('#q').placeholder=n>1?(S.cmp?'Ask a follow-up':`Ask Fred about these ${n}`):S.wide?'Ask, find, or make something':'Ask Fred about this, or have Fred make something'
   ready()
-  const h=S.reply?[]:n>1?(S.cmp?[]:['What changed between them?','What’s still open?']):S.focus?(S.wide?['What do I owe people this week?']:S.cur==='p21'?['Why did Northwind pause?','What do I owe people this week?']:['What do I owe people this week?']):[]
+  const h=S.reply?[]:n>1?(S.cmp?[]:['What changed between them?','What’s still open?']):S.focus?(S.wide?['What do I owe people this week?']:[...(S.cur==='p21'?['Why did Northwind pause?']:[]),'What do I owe people this week?',...(follow[S.cur]?['Draft a follow-up']:[])]):[]
   if(hinted!==h.join()){hinted=h.join();$('#hints').innerHTML=h.map(x=>`<button data-ask="${x}">${x}</button>`).join('');if(h.length)fade($('#hints'),0,160,2)}
   const r=S.reply;if(r===said)return
   $('#reply').innerHTML=r?`<h2>${r.h}</h2>${r.p?`<p>${r.p}</p>`:''}${r.list?`<ul>${r.list.map(l=>`<li>${l[0]}<span>${l[1]}</span></li>`).join('')}</ul>`:''}`:''
@@ -705,6 +705,31 @@ function blank(){
   go(id);underline(true);$('#list').scrollTo(0,0)
   if(!calm.matches)$(`#list [data-id="${id}"]`)?.animate([{height:0,opacity:0},{height:'52px',opacity:1}],{duration:260,easing:EASE})
   fade($('#page>.doc'),0,160,0);$('#page h1').focus()
+}
+// Fred starts from the meeting you're reading, so there is nothing to explain. The words are written
+// ahead of time. What's left to do comes from your notes, so ticking or rewriting a to-do changes it
+const follow={
+ p21:['Hi all, thanks for this morning. Northwind’s renewal is on hold while their new VP reviews the contract, so we’re planning on $362K for the quarter.','Two things would restart it: a firm SSO date in writing, and a call with the VP. Everything else is on track.'],
+ n18:['Hi both, thanks for your time on Friday. Northwind wants to renew, but they need a firm SSO date in writing before they sign.','Their new VP is reviewing every open contract. Elena will introduce us once the VP has settled in.'],
+ r18:['Hi all, thanks for joining the readout. Six of eight people connected a calendar without help.','The two who got stuck both missed the permissions step, so we’re moving it to the front. Priya will test the new order with five more people in January.'],
+ p14:['Hi all, the quarter is set at $410K, with Northwind’s $48K renewal included.','They said yes on the phone and expect to sign before the holidays.'],
+ b8:['Hi both, Fred will join calls five minutes early and post one message in chat when it starts taking notes.','Greg is writing the first version of that message. We’ll try it internally first.']
+}
+function draft(m){
+  S.focus=false;$('#q').blur()
+  const had=all().find(i=>i.drafted===m.id);if(had){go(had.id);return} // one per meeting, so your edits are safe
+  const id='w'+Date.now(),next=m.todo.filter(t=>!t[2]&&t[0].trim())
+  if(S.tab==='Meetings')S.tab='All'
+  S.find=$('#find').value=''
+  days[0].items.unshift({id,k:'doc',t:name(m)+' follow-up',at:'Just now',who:'Fred, for you',st:'Draft',sp:S.space||'Private',from:m.id,drafted:m.id,
+    text:[...follow[m.id],...(next.length?['Next from me:',...next.map(t=>t[0].trim()+(t[1]?`, ${t[1]==='Today'||t[1]==='Tomorrow'?t[1].toLowerCase():'by '+t[1]}`:''))]:[])]})
+  m.files.push(id)
+  go(id);underline(true);$('#list').scrollTo(0,0)
+  if(!calm.matches)$(`#list [data-id="${id}"]`)?.animate([{height:0,opacity:0},{height:'52px',opacity:1}],{duration:300,easing:EASE})
+  // Written top to bottom, like the answers that fill in side by side
+  const doc=$('#page>.doc'),lines=[...doc.querySelectorAll('.body>p')]
+  ;[...doc.children].slice(0,3).forEach((e,n)=>fade(e,n*50,220))
+  lines.forEach((e,n)=>fade(e,220+n*130,280,6));fade(doc.querySelector(':scope>.block'),260+lines.length*130,240)
 }
 // A quiet word where nothing would have happened
 let hush
@@ -743,7 +768,7 @@ function rename(id){
   const h=$('#page h1');h.focus();getSelection().selectAllChildren(h)
 }
 function copy(id){
-  const i=structuredClone(get(id)),n='c'+Date.now();for(const k of ['st','warn','pub','view'])delete i[k]
+  const i=structuredClone(get(id)),n='c'+Date.now();for(const k of ['st','warn','pub','view','drafted'])delete i[k]
   if(i.k==='form')i.st='Draft' // a copy is yours to edit, and nobody has published it
   if(S.tab==='Meetings')S.tab='All'
   days[0].items.unshift({...i,id:n,t:name(i)+' copy',at:'Just now',who:'You'});go(n);underline(true);$('#list').scrollTo(0,0)
@@ -825,11 +850,17 @@ function answer(q){
     if(many&&compare(p)){S.cmp=true;S.reply=null;page(true,true);fred();return}
     S.reply=say('I need at least two meetings for that.','Point at a meeting in the list and tick its box. The one you’re reading counts too.')
   }
+  else if(is(/\b(draft|write|make|create|build|generate|turn)\b|^follow/)){
+    if(many)S.reply=say('I draft from one meeting at a time.','Open the one you want a follow-up for, then ask again.')
+    else if(!follow[p[0].id])S.reply=say('Open a meeting first.','I start from what was said in it.')
+    else if(is(/slide|deck|sheet|\bforms?\b|brief|matrix|plan\b|report/))S.reply=say('In this prototype I can only draft a follow-up.','The real Fred would also make briefs, slides, sheets and forms from this meeting.')
+    else{draft(p[0]);return}
+  }
   else if(is(/owe|this week/))S.reply=open(all())
   else if(is(/open|to-?do|left|next|action|outstanding/))S.reply=open(S.wide&&!many?all():p)
   else if(is(/why.*(pause|northwind|risk)|(pause|northwind|risk).*why/))S.reply=why
   else if(!many&&p[0].sum&&is(/summar|about|happen|recap|tl;?dr/))S.reply=say(name(p[0]),p[0].sum)
-  else S.reply=say('I only know a few answers in this prototype.',many?'Try asking what changed between them, or what’s still open.':'Try asking what’s still open or what you owe people this week. Or pick a few meetings and ask what changed.')
+  else S.reply=say('I only know a few answers in this prototype.',many?'Try asking what changed between them, or what’s still open.':'Try asking what you owe people this week, or for a follow-up to a meeting. Or pick a few meetings and ask what changed.')
   fred()
 }
 const menus={
