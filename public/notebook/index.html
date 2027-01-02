@@ -315,6 +315,7 @@ h1{margin-top:8px;font:500 32px/40px "DM Sans",Inter,sans-serif;letter-spacing:-
   <symbol id="help" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.900"/><path d="M6.300 6.500A1.700 1.700 0 1 1 8 8.400v.5M8 11v.1"/></symbol>
   <symbol id="moon" viewBox="0 0 16 16"><path d="M13.500 9.300A5.800 5.800 0 0 1 6.700 2.500 5.800 5.800 0 1 0 13.500 9.300z"/></symbol>
   <symbol id="sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.700"/><path d="M8 1.700v1.200M8 13.100v1.200M1.700 8h1.200M13.100 8h1.200M3.550 3.550l.85.85M11.600 11.600l.85.85M3.550 12.450l.85-.85M11.600 4.400l.85-.85"/></symbol>
+  <symbol id="tiles" viewBox="0 0 16 16"><rect x="2.4" y="2.4" width="4.4" height="4.4" rx="1.1"/><rect x="9.2" y="2.4" width="4.4" height="4.4" rx="1.1"/><rect x="2.4" y="9.2" width="4.4" height="4.4" rx="1.1"/><rect x="9.2" y="9.2" width="4.4" height="4.4" rx="1.1"/></symbol>
   <symbol id="more" viewBox="0 0 16 16"><g fill="currentColor" stroke="none"><circle cx="3.400" cy="8" r="1.100"/><circle cx="8" cy="8" r="1.100"/><circle cx="12.600" cy="8" r="1.100"/></g></symbol>
   <symbol id="slides" viewBox="0 0 16 16"><rect x="2" y="2.800" width="12" height="8" rx="1.600"/><path d="M8 10.800v2.700M5.600 13.500h4.800"/></symbol>
   <symbol id="form" viewBox="0 0 16 16"><rect x="2.900" y="2" width="10.200" height="12" rx="1.600"/><path d="m5.300 6 .8.8 1.300-1.500M9.300 6.100h1.400M5.300 10.300l.8.8 1.300-1.500M9.300 10.400h1.400"/></symbol>
@@ -336,6 +337,8 @@ const photo={
  Priya:'data:image/jpeg;base64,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'
 }
 const runs=i=>i.who.split(',')[0]
+// One face per meeting, whoever set it up. The hover label names everyone who hosted
+const hosts=i=>and(i.hosts||[runs(i)])
 
 // Sample data. The forms and the invoice come from the original screenshot; everything else is invented.
 // The readout is one file in two places: its own row, and the meeting it came from
@@ -355,7 +358,7 @@ const days=[
    todo:[['Ask engineering for the SSO date','Done Friday',1]],files:[],
    more:[['SSO','3:30','They need single sign-on live before their team grows in February. A date in writing is enough for now.'],['New VP','15:20','Elena offered to introduce us once the VP has settled in.']]},
   readout,
-  {id:'r18',k:'meet',t:'Onboarding research readout',short:'Dec 18',at:'11:30 AM',len:45,who:'Priya, Sam',plus:4,sp:'Product',
+  {id:'r18',k:'meet',t:'Onboarding research readout',short:'Dec 18',at:'11:30 AM',len:45,who:'Priya, Sam',hosts:['Priya','Sam'],plus:4,sp:'Product',
    sum:'Six of eight people connected a calendar without help. The two who got stuck both missed the permissions step, so the team agreed to move it to the front.',
    todo:[['Review the new permissions copy','Tomorrow']],files:['read','use'],
    more:[['What worked','5:10','People understood the calendar step right away, and most finished setup in under three minutes.'],['Where people got stuck','18:45','The permissions step sat below the fold. Both people who missed it assumed they were done.'],['Next round','36:20','Priya will test the new order with five more people in January.']]}]},
@@ -540,7 +543,7 @@ const kept=new Map()
 const keep=(k,html)=>{if(!kept.has(k)){const t=document.createElement('template');t.innerHTML=html.trim();kept.set(k,t.content.firstChild)}return kept.get(k)}
 function row(i,d){
   const m=i.k==='meet'
-  const el=keep(i.id,`<div class="row ${m?'m':''}" data-id="${i.id}"><button class="go" data-go="${i.id}" aria-label="${esc(i.t)}, ${d.full}${m?', hosted by '+runs(i):''}"></button>
+  const el=keep(i.id,`<div class="row ${m?'m':''}" data-id="${i.id}"><button class="go" data-go="${i.id}" aria-label="${esc(i.t)}, ${d.full}${m?', hosted by '+hosts(i):''}"></button>
     <span class="tile ${m?'':'file'}"><button class="box" data-pick="${i.id}" role="checkbox" aria-label="Pick ${esc(i.t)}, ${d.full}"><i>${ic('check')}</i></button><span class="face" ${m?`style="background:${host[runs(i)]}"`:''}>${m?photo[runs(i)]?`<img src="${photo[runs(i)]}" alt="">`:i.who[0]:ic(i.k)}</span></span>
     <span class="txt"><b>${esc(i.t)}</b><span>${i.warn?`<span class="warn">${i.st}</span>`:`${i.at} · ${esc(people(i))}${i.st?' · '+i.st:''}`}</span></span><button class="more" data-menu="row" data-id="${i.id}" aria-haspopup="menu" aria-label="More for ${esc(i.t)||'Untitled'}">${ic('more')}</button></div>`)
   const on=S.picked.includes(i.id)
@@ -681,7 +684,7 @@ function fred(){
   $('#scope').innerHTML=esc(scope)+ic('down');$('#scope').style.display=n>1?'none':''
   $('#q').placeholder=n>1?(S.cmp?'Ask a follow-up':`Ask Fred about these ${n}`):S.wide?'Ask, find, or make something':'Ask Fred about this, or have Fred make something'
   ready()
-  const h=S.reply?[]:n>1?(S.cmp?[]:['What changed between them?','What’s still open?']):S.focus?(S.wide?['What do I owe people this week?']:[...(S.cur==='p21'?['Why did Northwind pause?']:[]),'What do I owe people this week?',...(follow[S.cur]?['Draft a follow-up']:[])]):[]
+  const h=S.reply?[]:n>1?(S.cmp?[]:['What changed between them?','What’s still open?']):S.focus?(S.wide?['What do I owe people this week?','Write a launch brief']:[...(S.cur==='p21'?['Why did Northwind pause?']:[]),'What do I owe people this week?',follow[S.cur]?'Draft a follow-up':'Write a launch brief']):[]
   if(hinted!==h.join()){hinted=h.join();$('#hints').innerHTML=h.map(x=>`<button data-ask="${x}">${x}</button>`).join('');if(h.length)fade($('#hints'),0,160,2)}
   const r=S.reply;if(r===said)return
   $('#reply').innerHTML=r?`<h2>${r.h}</h2>${r.p?`<p>${r.p}</p>`:''}${r.list?`<ul>${r.list.map(l=>`<li>${l[0]}<span>${l[1]}</span></li>`).join('')}</ul>`:''}`:''
@@ -712,14 +715,29 @@ const follow={
  p14:['Hi all, the quarter is set at $410K, with Northwind’s $48K renewal included.','They said yes on the phone and expect to sign before the holidays.']
 }
 function draft(m){
+  const next=m.todo.filter(t=>!t[2]&&t[0].trim())
+  write(m.id,name(m)+' follow-up',[...follow[m.id],...(next.length?['Next from me:',...next.map(t=>t[0].trim()+(t[1]?`, ${t[1]==='Today'||t[1]==='Tomorrow'?t[1].toLowerCase():'by '+t[1]}`:''))]:[])],m)
+}
+// No meeting needed. Three words don't say much, so Fred sets up the questions a brief has to answer.
+// Say what it's for and that goes in the title and the first line
+function brief(q){
+  const what=(/\bbrief\b[^a-z]*(?:for|about|on)\s+(.+)$/i.exec(q)?.[1]||'').replace(/[\s.!?]+$/,'').slice(0,60),on=/^(this|it|that|these|me|us)\b/i.test(what)?'':what
+  write('brief '+on.toLowerCase(),'Launch brief'+(on?': '+on:''),[
+    `What we’re launching: ${on||'one sentence a customer would understand'}.`,
+    'Who it’s for: the one group that will notice first.',
+    'Why now: the problem they have today, in their own words.',
+    'What good looks like: one number, and the day we’ll check it.',
+    'Who does what: one owner each for product, sales and support.',
+    'Before launch day: what has to be true, and who says go.'])
+}
+function write(key,t,text,m){
   S.focus=false;$('#q').blur()
-  const had=all().find(i=>i.drafted===m.id);if(had){go(had.id);return} // one per meeting, so your edits are safe
-  const id='w'+Date.now(),next=m.todo.filter(t=>!t[2]&&t[0].trim())
+  const had=all().find(i=>i.drafted===key);if(had){go(had.id);return} // asking twice opens the same one, so your edits are safe
+  const id='w'+Date.now()
   if(S.tab==='Meetings')S.tab='All'
   S.find=$('#find').value=''
-  days[0].items.unshift({id,k:'doc',t:name(m)+' follow-up',at:'Just now',who:'Fred, for you',st:'Draft',sp:S.space||'Private',from:m.id,drafted:m.id,
-    text:[...follow[m.id],...(next.length?['Next from me:',...next.map(t=>t[0].trim()+(t[1]?`, ${t[1]==='Today'||t[1]==='Tomorrow'?t[1].toLowerCase():'by '+t[1]}`:''))]:[])]})
-  m.files.push(id)
+  days[0].items.unshift({id,k:'doc',t,at:'Just now',who:'Fred, for you',st:'Draft',sp:S.space||'Private',drafted:key,text,...(m&&{from:m.id})})
+  m?.files.push(id)
   go(id);underline(true);$('#list').scrollTo(0,0)
   if(!calm.matches)$(`#list [data-id="${id}"]`)?.animate([{height:0,opacity:0},{height:'52px',opacity:1}],{duration:300,easing:EASE})
   // Written top to bottom, like the answers that fill in side by side
@@ -745,7 +763,7 @@ function tip(tile){
   const i=get(tile.closest('.row').dataset.id),t=$('#tip');if(i?.k!=='meet')return
   clearTimeout(rest);rest=setTimeout(()=>{
     if(!tile.isConnected)return
-    t.innerHTML=`Hosted by ${esc(runs(i))} <span>· Click to ${S.picked.includes(i.id)?'unpick':'pick'}</span>`;t.hidden=false
+    t.innerHTML=`Hosted by ${esc(hosts(i))} <span>· Click to ${S.picked.includes(i.id)?'unpick':'pick'}</span>`;t.hidden=false
     const r=tile.getBoundingClientRect();t.style.left=r.left+'px';t.style.top=(r.bottom+42>innerHeight?r.top-34:r.bottom+6)+'px'
     fade(t,0,140,2)
   },350)
@@ -842,14 +860,16 @@ function answer(q){
   if(!q)return
   const many=S.picked.length>1,p=many?picks():[get(S.cur)],say=(h,p)=>({h,p})
   const is=x=>x.test(q.toLowerCase())
+  const making=/\b(draft|write|make|create|build|generate|turn)\b|^follow/
+  if(is(/^(a |the )?launch brief/)||is(making)&&is(/launch brief|\bbrief\b( (for|about|on)\b|[.!]?$)/)){brief(q);return}
   if(is(/chang|differ|compar|versus|\bvs\b/)){
     if(many&&compare(p)){S.cmp=true;S.reply=null;page(true,true);fred();return}
     S.reply=say('I need at least two meetings for that.','Point at a meeting in the list and tick its box. The one you’re reading counts too.')
   }
-  else if(is(/\b(draft|write|make|create|build|generate|turn)\b|^follow/)){
-    if(many)S.reply=say('I draft from one meeting at a time.','Open the one you want a follow-up for, then ask again.')
-    else if(!follow[p[0].id])S.reply=say('Open a meeting first.','I start from what was said in it.')
-    else if(is(/slide|deck|sheet|\bforms?\b|brief|matrix|plan\b|report/))S.reply=say('In this prototype I can only draft a follow-up.','The real Fred would also make briefs, slides, sheets and forms from this meeting.')
+  else if(is(making)){
+    if(!is(/follow|recap|e-?mail|\bnote\b|this\b.*\bdoc|^(draft|write) (it|this)( up)?$/))S.reply=say('In this prototype I only write follow-ups and launch briefs.','The real Fred would also make slides, sheets and forms.')
+    else if(many)S.reply=say('I draft a follow-up from one meeting at a time.','Open the one you want, then ask again.')
+    else if(!follow[p[0].id])S.reply=say('Which meeting is it for?','Open it and ask again, since a follow-up starts from what was said. For something new, ask for a launch brief.')
     else{draft(p[0]);return}
   }
   else if(is(/owe|this week/))S.reply=open(all())
@@ -860,7 +880,7 @@ function answer(q){
   fred()
 }
 const menus={
- new:[['doc','Document','doc'],['sheet','Sheet'],['slides','Slides'],['form','Form'],0,['in','Import']],
+ new:[['doc','Document','doc'],['sheet','Sheet'],['slides','Slides'],['form','Form'],0,['tiles','Templates'],['in','Import']],
  where:()=>[['book','Notebook',''],0,['space','Sales','Sales'],['space','Product','Product'],['lock','Private','Private'],0,['plus','New teamspace']],
  me:()=>[['gear','Settings'],['invite','Invite people'],['trash','Trash'],['help','Help'],0,[...(document.documentElement.dataset.theme==='dark'?['sun','Light theme']:['moon','Dark theme']),'theme']],
  row:b=>{const i=get(b.dataset.id);return [!i.view&&['','Rename','rename'],i.k!=='meet'&&['','Duplicate','copy'],['','Share'],...(i.view?[]:[0,['','Move to Trash','bin']])].filter(m=>m!==false)},
