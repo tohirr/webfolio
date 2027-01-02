@@ -637,6 +637,11 @@ function page(move,top){
     fade(doc.querySelector(':scope>.acts'),S.cmp?90+cols.length*120+120:0)
   }
 }
+// A document's opening lines, about as long as a meeting's summary, ending on a sentence when it can
+function opening(i){
+  const t=(i.text||[]).map(p=>p.trim()).filter(Boolean).join(' ')
+  return t.length<171?t:/^.{80,169}[.!?](?=\s)/.exec(t.slice(0,171))?.[0]||t.slice(0,170).replace(/\s+\S*$/,'').replace(/[,.:;]$/,'')+'…'
+}
 function render(many){
   $('#dock').classList.toggle('wide',many)
   if(many){
@@ -645,7 +650,7 @@ function render(many){
     const top=`<span class="top"></span>`+p.map(i=>`<div class="top"><div class="in" data-col="${i.id}"><button data-go="${i.id}"><b>${esc(name(i))}</b><span>${i.short||dayOf(i.id).full.split(', ')[1]}, ${i.at}</span></button></div></div>`).join('')
     const body=S.cmp
       ?Object.entries(a.rows).map(([l,r])=>`<span class="lab"><span class="in">${l}</span></span>`+p.map(i=>`<p class="big ${r[i.id]?(i.id===a.last?'last':''):'nil'}"><span class="in" data-col="${i.id}">${r[i.id]||(i.k==='meet'?'Not discussed':'Not a meeting')}</span></p>`).join('')).join('')
-      :`<span class="lab"><span class="in">Summary</span></span>`+p.map(i=>`<p><span class="in" data-col="${i.id}">${esc(i.sum||`${label[i.k]} by ${i.who}.`)}</span></p>`).join('')+(p.some(i=>i.todo?.length)?`<span class="lab"><span class="in">For you</span></span>`+p.map(i=>`<div><ul class="in" data-col="${i.id}">${(i.todo||[]).map((t,n)=>`<li class="${t[2]?'done':''}">${esc(t[0])}</li>`).join('')||'<li>Nothing</li>'}</ul></div>`).join(''):'')
+      :`<span class="lab"><span class="in">${p.every(i=>i.k==='meet')?'Summary':'Overview'}</span></span>`+p.map(i=>`<p><span class="in" data-col="${i.id}">${esc(i.sum||opening(i)||`${label[i.k]} by ${i.who}.`)}</span></p>`).join('')+(p.some(i=>i.todo?.length)?`<span class="lab"><span class="in">For you</span></span>`+p.map(i=>`<div><ul class="in" data-col="${i.id}">${(i.todo||[]).map((t,n)=>`<li class="${t[2]?'done':''}">${esc(t[0])}</li>`).join('')||'<li>Nothing</li>'}</ul></div>`).join(''):'')
     const kind=p.every(i=>i.k==='meet')?'meetings':'items'
     $('#page').innerHTML=`<article class="doc wide"><p class="eyebrow">${S.cmp?`Fred compared ${p.filter(i=>i.k==='meet').length} meetings`:`${cols} ${kind}`}</p><h1>${a?a.h:'Side by side'}</h1>
       ${a?`<p class="lede">${esc(a.p)}</p>`:''}
@@ -684,7 +689,7 @@ function fred(){
   $('#scope').innerHTML=esc(scope)+ic('down');$('#scope').style.display=n>1?'none':''
   $('#q').placeholder=n>1?(S.cmp?'Ask a follow-up':`Ask Fred about these ${n}`):S.wide?'Ask, find, or make something':'Ask Fred about this, or have Fred make something'
   ready()
-  const h=S.reply?[]:n>1?(S.cmp?[]:['What changed between them?','What’s still open?']):S.focus?(S.wide?['What do I owe people this week?','Write a launch brief']:[...(S.cur==='p21'?['Why did Northwind pause?']:[]),'What do I owe people this week?',follow[S.cur]?'Draft a follow-up':'Write a launch brief']):[]
+  const h=S.reply?[]:n>1?(S.cmp?[]:[...(picks().filter(i=>i.k==='meet').length>1?['What changed between them?']:[]),'What’s still open?']):S.focus?(S.wide?['What do I owe people this week?','Write a launch brief']:[...(S.cur==='p21'?['Why did Northwind pause?']:[]),'What do I owe people this week?',follow[S.cur]?'Draft a follow-up':'Write a launch brief']):[]
   if(hinted!==h.join()){hinted=h.join();$('#hints').innerHTML=h.map(x=>`<button data-ask="${x}">${x}</button>`).join('');if(h.length)fade($('#hints'),0,160,2)}
   const r=S.reply;if(r===said)return
   $('#reply').innerHTML=r?`<h2>${r.h}</h2>${r.p?`<p>${r.p}</p>`:''}${r.list?`<ul>${r.list.map(l=>`<li>${l[0]}<span>${l[1]}</span></li>`).join('')}</ul>`:''}`:''
