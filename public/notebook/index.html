@@ -110,8 +110,8 @@ h1,h2,h3,p,ul{margin:0;padding:0;font:inherit;list-style:none}
 .txt b{font-weight:400;color:var(--ink-2)}
 .m .txt b{font-weight:500;color:var(--ink)}
 .txt span{font-size:12px;line-height:16px;color:var(--ink-3)}
-.txt .warn{display:inline;color:#a4480f}
-:root[data-theme=dark] .txt .warn{color:#f0a070}
+.txt .warn,.eyebrow .warn{display:inline;color:#a4480f}
+:root[data-theme=dark] :is(.txt,.eyebrow) .warn{color:#f0a070}
 .none{padding:16px 8px;color:var(--ink-3)}
 
 /* The page */
@@ -341,7 +341,7 @@ const days=[
    sum:'Northwind is now the biggest risk this quarter. Their new VP paused the renewal, which takes the commit from $410K to $362K. Every other deal is on track.',
    todo:[['Send Northwind a firm SSO date','Today'],['Set up a call with their new VP','Wednesday']],files:['plan'],
    more:[['Northwind renewal','4:12','Their new VP wants to see the contract again before anyone signs. Jonas thinks a firm SSO date and a direct call would be enough to restart it.'],['Commit','13:40','Maya moved the $48K renewal out of the quarter. The number goes to $362K until Northwind confirms.'],['Other deals','21:05','Nothing moved. The next two contracts are both with legal and due back this week.']]},
-  {id:'f1',k:'form',t:'Sales Xceleration Advisor Account',at:'9:20 AM',who:'Ricardo',sp:'Sales'}]},
+  {id:'f1',k:'form',t:'Sales Xceleration Advisor Account',at:'9:20 AM',who:'Ricardo',pub:1,sp:'Sales'}]},
  {d:'Saturday',full:'Saturday, Dec 19',items:[
   {id:'f2',k:'form',t:'At Risk Deal: Reason and Competitor',at:'2:15 PM',who:'Carolina',st:'Draft',sp:'Sales'}]},
  {d:'Friday',full:'Friday, Dec 18',items:[
@@ -359,8 +359,8 @@ const days=[
    sum:'The quarter is set at $410K. Northwind gave a verbal yes on their $48K renewal and expects to sign before the holidays.',
    todo:[['Send Northwind the renewal contract','Done Dec 15',1]],files:['q4'],
    more:[['Northwind renewal','2:50','They said yes on the phone. The contract goes out tomorrow.'],['Commit','16:15','Maya is comfortable with $410K, with the Northwind renewal included.']]},
-  {id:'f4',k:'form',t:'TEST FORM',at:'9:40 AM',who:'Ricardo',st:'Unpublished changes',warn:1,sp:'Private'},
-  {id:'f5',k:'sheet',t:'Invoice',at:'9:12 AM',who:'Raghavendra',sp:'Sales'}]},
+  {id:'f4',k:'form',t:'TEST FORM',at:'9:40 AM',who:'Ricardo',pub:1,st:'Unpublished changes',warn:1,sp:'Private'},
+  {id:'f5',k:'sheet',t:'Invoice',at:'9:12 AM',who:'Raghavendra',view:1,sp:'Sales'}]},
  {d:'Sat, Dec 12',full:'Saturday, Dec 12',items:[
   {id:'f6',k:'doc',t:'Q1 account plan',at:'11:48 AM',who:'Ricardo',st:'Draft',sp:'Sales',
    text:['Goal: keep every customer who renews in Q1, then grow the five biggest.','Each account gets one owner and a check-in every month. Start with the ones that have a new decision maker.','Still to add: renewal dates and who owns what.']}]},
@@ -374,7 +374,7 @@ const days=[
 const attached={
  plan:{id:'plan',k:'doc',t:'Northwind renewal plan',who:'Fred, for you',at:'Dec 21',from:'p21',text:['Goal: get the $48K renewal signed before the quarter closes.','Send a firm SSO date today, then meet their new VP this week. Bring the original contract, since the VP wants to see it again.','If there is no call booked by Thursday, ask Elena to introduce us.']},
  read:readout,
- use:{id:'use',k:'form',t:'Usability form',who:'Priya',at:'Dec 18',from:'r18'},
+ use:{id:'use',k:'form',t:'Usability form',who:'Priya',pub:1,at:'Dec 18',from:'r18'},
  q4:{id:'q4',k:'sheet',t:'Q4 commit',who:'Maya',at:'Dec 14',from:'p14'}
 }
 /* Motion. Springs live here, keyed by name, not on the elements. The page can redraw halfway
@@ -438,6 +438,8 @@ function fly(id,out){
 function land(){for(const [k,f] of fliers){f.el.remove();fliers.delete(k)};for(const [k,s] of springs)if(!s.keep)springs.delete(k)}
 
 const all=()=>days.flatMap(d=>d.items)
+// Shown in the open file. The list only mentions what still needs someone
+const state=i=>[i.pub&&'Published',i.st,i.view&&'Can view'].filter(Boolean)
 const get=id=>all().find(i=>i.id===id)||attached[id]
 // The readout has its own row, so binning it takes it out of the meeting too
 const unbinned=f=>f!=='read'||all().some(i=>i.id===f)
@@ -493,7 +495,7 @@ const visible=i=>{
   if(S.tab==='Meetings'&&i.k!=='meet')return false
   if(S.tab==='Files'&&i.k==='meet')return false
   if(S.space&&i.sp!==S.space)return false
-  const hay=[i.t,label[i.k],label[i.k]+'s',i.who,i.st,i.sum,...(i.files||[]).filter(unbinned).map(f=>attached[f].t+' '+label[attached[f].k])].join(' ').toLowerCase()
+  const hay=[i.t,label[i.k],label[i.k]+'s',i.who,...state(i),i.sum,...(i.files||[]).filter(unbinned).map(f=>attached[f].t+' '+label[attached[f].k])].join(' ').toLowerCase()
   return S.find.toLowerCase().split(/\s+/).filter(w=>w&&!['by','from','the','with'].includes(w)).every(w=>hay.includes(w))
 }
 // Rows and headings are made once and kept, so a checkbox can finish drawing while the list changes
@@ -552,7 +554,7 @@ function side(){
   settle()
 }
 const field=(i,f)=>f.startsWith('more.')?[i.more[f.slice(5)],2]:f.startsWith('todo.')?[i.todo[f.slice(5)],0]:[i,f]
-const edit=(tag,i,f,ph,c='')=>{const [o,k]=field(i,f);return `<${tag} class="${c}" contenteditable="plaintext-only" spellcheck="false" data-edit="${i.id}" data-f="${f}" data-ph="${ph}">${esc(o[k])}</${tag}>`}
+const edit=(tag,i,f,ph,c='')=>{const [o,k]=field(i,f);return i.view?`<${tag} class="${c}">${esc(o[k])}</${tag}>`:`<${tag} class="${c}" contenteditable="plaintext-only" spellcheck="false" data-edit="${i.id}" data-f="${f}" data-ph="${ph}">${esc(o[k])}</${tag}>`}
 const todo=(i,t,n)=>`<li><button data-todo="${i.id}" data-n="${n}" role="checkbox" aria-checked="${!!t[2]}" aria-label="Done"><i></i></button><div>${edit('em',i,'todo.'+n,'To-do')}</div><span>${t[1]}</span></li>`
 let shown={ids:[],cmp:false}
 function page(move,top){
@@ -621,7 +623,7 @@ function render(many){
      <div style="margin-top:36px">${i.more.map((m,n)=>`<section class="topic"><h2>${esc(m[0])}<button data-soon aria-label="Play from ${m[1]}">${m[1]}</button></h2>${edit('p',i,'more.'+n,'Add a note')}</section>`).join('')}</div></article>`
   }else{
     const src=i.from&&get(i.from)
-    $('#page').innerHTML=`<article class="doc"><p class="eyebrow">${ic(i.k)}${label[i.k]}${i.st?' · '+i.st:''}</p>${edit('h1',i,'t','Untitled')}
+    $('#page').innerHTML=`<article class="doc"><p class="eyebrow">${ic(i.k)}<span>${[label[i.k],...state(i).map(s=>i.warn&&s===i.st?`<span class="warn">${s}</span>`:s)].join(' · ')}</span></p>${edit('h1',i,'t','Untitled')}
      <p class="eyebrow" style="margin-top:8px">${esc(i.who)}, ${i.at==='Just now'?'just now':(dayOf(i.id)?dayOf(i.id).full+', ':'')+i.at}</p>
      ${i.text?`<div class="body ${i.text.join('')?'':'blank'}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Document" data-edit="${i.id}" data-f="text" data-ph="Start writing">${i.text.map(t=>`<p>${esc(t)||'<br>'}</p>`).join('')}</div>`:`<button class="solid" data-soon>Open ${label[i.k].toLowerCase()}</button>`}
      ${src?`<section class="block"><h2>Made from</h2><div class="made"><button class="chipfile" data-go="${src.id}">${esc(name(src))}, ${src.short}</button></div></section>`:''}</article>`
@@ -701,7 +703,8 @@ function rename(id){
   const h=$('#page h1');h.focus();getSelection().selectAllChildren(h)
 }
 function copy(id){
-  const i=structuredClone(get(id)),n='c'+Date.now();delete i.st;delete i.warn
+  const i=structuredClone(get(id)),n='c'+Date.now();for(const k of ['st','warn','pub','view'])delete i[k]
+  if(i.k==='form')i.st='Draft' // a copy is yours to edit, and nobody has published it
   if(S.tab==='Meetings')S.tab='All'
   days[0].items.unshift({...i,id:n,t:name(i)+' copy',at:'Just now',who:'You'});go(n);underline(true);$('#list').scrollTo(0,0)
 }
@@ -793,7 +796,7 @@ const menus={
  new:[['doc','Document','doc'],['sheet','Sheet'],['slides','Slides'],['form','Form'],0,['in','Import']],
  where:()=>[['book','Notebook',''],0,['space','Sales','Sales'],['space','Product','Product'],['lock','Private','Private'],0,['plus','New teamspace']],
  me:()=>[['','Settings'],['','Invite people'],['','Trash'],['','Help'],0,['',document.documentElement.dataset.theme==='dark'?'Light theme':'Dark theme','theme']],
- row:b=>[['','Rename','rename'],...(get(b.dataset.id).k==='meet'?[]:[['','Duplicate','copy']]),['','Share'],0,['','Move to Trash','bin']],
+ row:b=>{const i=get(b.dataset.id);return [!i.view&&['','Rename','rename'],i.k!=='meet'&&['','Duplicate','copy'],['','Share'],...(i.view?[]:[0,['','Move to Trash','bin']])].filter(m=>m!==false)},
  scope:()=>[['',get(S.cur).k==='meet'?'This meeting':'This file','this'],['','All of Notebook','wide']]
 }
 const menu=$('#menu');let from=null
