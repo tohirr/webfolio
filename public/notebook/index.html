@@ -496,12 +496,47 @@ const picks=()=>[...S.picked].sort((a,b)=>order().indexOf(a)-order().indexOf(b))
 const name=i=>i.t.trim()||'Untitled'
 const people=i=>i.who+(i.plus?` +${i.plus}`:'')
 
+// Search understands days: "today", "last week", "friday", "last monday", "dec 14", "14 december", "12/14"
+const months=['january','february','march','april','may','june','july','august','september','october','november','december']
+const week=['sunday','monday','tuesday','wednesday','thursday','friday','saturday']
+const today=new Date(2026,11,21),ago=n=>new Date(2026,11,21-n),monday=(today.getDay()+6)%7
+const dateOf=d=>{const [,m,n]=d.full.toLowerCase().split(' ');return new Date(2026,months.findIndex(x=>x.startsWith(m)),+n)}
+const named=(list,w='')=>w.length>2?list.findIndex(x=>x.startsWith(w)):-1
+const nth=w=>+(/^(\d{1,2})(st|nd|rd|th)?$/.exec(w||'')||[])[1]||0
+function terms(q){
+  const w=q.toLowerCase().replace(/,/g,' ').split(/\s+/).filter(x=>x&&!['by','from','the','with','on','in'].includes(x)),out=[]
+  // One digit keeps "dec 1" useful on the way to "dec 14"
+  const on=(m,n)=>d=>d.getMonth()===m&&(n<10?(''+d.getDate()).startsWith(n):d.getDate()===n)
+  for(let n=0;n<w.length;n++){
+    const a=w[n],b=w[n+1],past=a==='last',slash=/^(\d{1,2})\/(\d{1,2})$/.exec(a)
+    let when,two=false
+    if(past||a==='this'){
+      if(!b)continue
+      two=true
+      if('week'.startsWith(b))when=past?d=>d>=ago(monday+7)&&d<ago(monday):d=>d>=ago(monday)
+      else if(b.length>3&&'month'.startsWith(b))when=d=>d.getMonth()===today.getMonth()-(past?1:0)
+      else if(named(week,b)>=0){const back=(today.getDay()-named(week,b)+7)%7;when=past?d=>+d===+ago(back||7):d=>d>=ago(monday)&&d.getDay()===named(week,b)}
+      else two=false
+    }
+    else if(slash)when=on(slash[1]-1,+slash[2])
+    else if(nth(a)&&named(months,b)>=0){two=true;when=on(named(months,b),nth(a))}
+    else if(named(months,a)>=0){two=!!nth(b);when=two?on(named(months,a),nth(b)):d=>d.getMonth()===named(months,a)}
+    else if(named(['today'],a)>=0)when=d=>+d===+today
+    else if(named(['yesterday'],a)>=0)when=d=>+d===+ago(1)
+    else if(named(week,a)>=0)when=d=>d.getDay()===named(week,a)
+    out.push({w:two?a+' '+b:a,when,whole:two||!!slash||[...months,...week,'today','yesterday'].includes(a)})
+    if(two)n++
+  }
+  return out
+}
 const visible=i=>{
   if(S.tab==='Meetings'&&i.k!=='meet')return false
   if(S.tab==='Files'&&i.k==='meet')return false
   if(S.space&&i.sp!==S.space)return false
   const hay=[i.t,label[i.k],label[i.k]+'s',i.who,...state(i),i.sum,...(i.files||[]).filter(unbinned).map(f=>attached[f].t+' '+label[attached[f].k])].join(' ').toLowerCase()
-  return S.find.toLowerCase().split(/\s+/).filter(w=>w&&!['by','from','the','with'].includes(w)).every(w=>hay.includes(w))
+  const d=dayOf(i.id),name=(i.t+' '+i.who).toLowerCase()
+  // A finished date looks at the day, and still finds names like "What changed, Dec 14 to 21"
+  return terms(S.find).every(t=>t.when&&d&&t.when(dateOf(d))||(t.whole?name:hay).includes(t.w))
 }
 // Rows and headings are made once and kept, so a checkbox can finish drawing while the list changes
 const kept=new Map()
@@ -551,7 +586,7 @@ function side(){
   $('.where').innerHTML=(S.space||'Notebook')+ic('down')
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===S.tab))
   const want=days.flatMap(d=>{const its=d.items.filter(visible);return its.length?[keep('day '+d.d,`<h2>${d.d}</h2>`),...its.map(i=>row(i,d))]:[]})
-  if(!want.length)want.push(keep('none','<p class="none">Nothing matches that. Try a name, a person or a type.</p>'))
+  if(!want.length)want.push(keep('none','<p class="none">Nothing matches that. Try a name, a person or a day.</p>'))
   want.unshift(here)
   const list=$('#list'),now=[...list.children]
   if(want.length!==now.length||want.some((n,i)=>n!==now[i]))list.replaceChildren(...want)
