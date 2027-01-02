@@ -362,8 +362,16 @@ const hosts=i=>and(i.hosts||[runs(i)])
 // The readout is one file in two places: its own row, and the meeting it came from
 const readout={id:'read',k:'slides',t:'Onboarding readout',at:'12:40 PM',who:'Priya',sp:'Product',from:'r18',
  deck:[['Onboarding readout','What we learned from eight people'],['Six of eight connected a calendar without help','Most finished setup in under three minutes.'],['The two who got stuck missed the same step','Permissions sat below the fold, so they assumed they were done.'],['Permissions move to the front','Priya tests the new order with five more people in January.']]}
+// Files that came out of a meeting. These three stay out of the All list, so it's short. They show under Files,
+// in search, and on the meeting they came from
+const plan={id:'plan',k:'doc',t:'Northwind renewal plan',who:'Fred, for you',at:'10:40 AM',sp:'Sales',tucked:1,from:'p21',text:['Goal: get the $48K renewal signed before the quarter closes.','Send a firm SSO date today, then meet their new VP this week. Bring the original contract, since the VP wants to see it again.','If there is no call booked by Thursday, ask Elena to introduce us.']}
+const use={id:'use',k:'form',t:'Usability form',who:'Priya',pub:1,at:'2:10 PM',sp:'Product',tucked:1,from:'r18',
+  form:[['Did you connect your calendar?','Yes, without help','Yes, with help','No'],['Where did you get stuck, if anywhere?',''],['What would have helped?','']]}
+const q4={id:'q4',k:'sheet',t:'Q4 commit',who:'Maya',at:'10:45 AM',sp:'Sales',tucked:1,from:'p14',
+  sheet:[['Deal','Stage','Amount'],['Signed this quarter','Done','$245K'],['Harbor Labs','With legal','$62K'],['Cedar Health','With legal','$55K'],['Northwind renewal','Verbal yes','$48K'],['Commit','','$410K']]}
 const days=[
  {d:'Today',full:'Monday, Dec 21',items:[
+  plan,
   {id:'p21',k:'meet',t:'Pipeline review',short:'Dec 21',at:'10:00 AM',len:32,who:'Maya, Jonas',plus:3,sp:'Sales',
    sum:'Northwind is now the biggest risk this quarter. Their new VP paused the renewal, which takes the commit from $410K to $362K. Every other deal is on track.',
    todo:[['Send Northwind a firm SSO date','Today'],['Set up a call with their new VP','Wednesday']],files:['plan'],
@@ -378,12 +386,14 @@ const days=[
    sum:'Northwind still wants to renew, but asked for a firm SSO date before they sign. Elena mentioned a new VP has just started and is reviewing every open contract.',
    todo:[['Ask engineering for the SSO date','Done Friday',1]],files:[],
    more:[['SSO','3:30','They need single sign-on live before their team grows in February. A date in writing is enough for now.'],['New VP','15:20','Elena offered to introduce us once the VP has settled in.']]},
+  use,
   readout,
   {id:'r18',k:'meet',t:'Onboarding research readout',short:'Dec 18',at:'11:30 AM',len:45,who:'Priya, Sam',hosts:['Priya','Sam'],plus:4,sp:'Product',
    sum:'Six of eight people connected a calendar without help. The two who got stuck both missed the permissions step, so the team agreed to move it to the front.',
    todo:[['Review the new permissions copy','Tomorrow']],files:['read','use'],
    more:[['What worked','5:10','People understood the calendar step right away, and most finished setup in under three minutes.'],['Where people got stuck','18:45','The permissions step sat below the fold. Both people who missed it assumed they were done.'],['Next round','36:20','Priya will test the new order with five more people in January.']]}]},
  {d:'Mon, Dec 14',full:'Monday, Dec 14',items:[
+  q4,
   {id:'p14',k:'meet',t:'Pipeline review',short:'Dec 14',at:'10:00 AM',len:35,who:'Maya, Jonas',plus:3,sp:'Sales',
    sum:'The quarter is set at $410K. Northwind gave a verbal yes on their $48K renewal and expects to sign before the holidays.',
    todo:[['Send Northwind the renewal contract','Done Dec 15',1]],files:['q4'],
@@ -399,15 +409,7 @@ const days=[
   {id:'b8',k:'doc',t:'Fred Bot Meeting: Dec 8 2026',at:'2:00 PM',who:'Greg',sp:'Product',
    text:['Fred joins calls five minutes early and posts one message in chat when it starts taking notes.','Five minutes gives people time to remove Fred if they want to. One message is enough.','I’ll write the first version of the message. We’ll try it internally first.']}]}
 ]
-// Files that came out of a meeting. Most open only from that meeting, so the list stays short.
-const attached={
- plan:{id:'plan',k:'doc',t:'Northwind renewal plan',who:'Fred, for you',at:'Dec 21',from:'p21',text:['Goal: get the $48K renewal signed before the quarter closes.','Send a firm SSO date today, then meet their new VP this week. Bring the original contract, since the VP wants to see it again.','If there is no call booked by Thursday, ask Elena to introduce us.']},
- read:readout,
- use:{id:'use',k:'form',t:'Usability form',who:'Priya',pub:1,at:'Dec 18',from:'r18',
-  form:[['Did you connect your calendar?','Yes, without help','Yes, with help','No'],['Where did you get stuck, if anywhere?',''],['What would have helped?','']]},
- q4:{id:'q4',k:'sheet',t:'Q4 commit',who:'Maya',at:'Dec 14',from:'p14',
-  sheet:[['Deal','Stage','Amount'],['Signed this quarter','Done','$245K'],['Harbor Labs','With legal','$62K'],['Cedar Health','With legal','$55K'],['Northwind renewal','Verbal yes','$48K'],['Commit','','$410K']]}
-}
+const attached={plan,read:readout,use,q4}
 /* Motion. Springs live here, keyed by name, not on the elements. The page can redraw halfway
    through a move and whatever takes the element's place carries on at the same speed. */
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
@@ -472,8 +474,9 @@ const all=()=>days.flatMap(d=>d.items)
 // Shown in the open file. The list only mentions what still needs someone
 const state=i=>[i.pub&&'Published',i.st,i.view&&'Can view'].filter(Boolean)
 const get=id=>all().find(i=>i.id===id)||attached[id]
-// The readout has its own row, so binning it takes it out of the meeting too
-const unbinned=f=>f!=='read'&&!!attached[f]||all().some(i=>i.id===f)
+// Binning a file takes it out of its meeting too
+const unbinned=f=>all().some(i=>i.id===f)
+const first=()=>(all().find(i=>!i.tucked)||all()[0])?.id
 const dayOf=id=>days.find(d=>d.items.some(i=>i.id===id))
 const S={tab:'All',space:'',find:'',cur:'p21',picked:[],cmp:false,reply:null,wide:false,files:[]}
 
@@ -556,6 +559,7 @@ function terms(q){
 }
 const visible=i=>{
   if(S.tab==='Meetings'&&i.k!=='meet')return false
+  if(i.tucked&&S.tab==='All'&&!S.find.trim()&&!S.picked.includes(i.id))return false // picked ones stay, so you can unpick them
   if(S.tab==='Files'&&i.k==='meet')return false
   if(S.space&&i.sp!==S.space)return false
   const hay=[i.t,label[i.k],label[i.k]+'s',i.who,...state(i),i.sum,...(i.files||[]).filter(unbinned).map(f=>get(f).t+' '+label[get(f).k])].join(' ').toLowerCase()
@@ -736,7 +740,7 @@ const draw=move=>{side();page(move);fred()}
 // A new page you never wrote in goes away when you leave it
 function tidy(to){
   const i=get(S.cur);if(!i?.mine||to===i.id||name(i)!=='Untitled'||i.text.join('').trim())return
-  days[0].items=days[0].items.filter(x=>x!==i);kept.delete(i.id);S.cur=all()[0]?.id
+  days[0].items=days[0].items.filter(x=>x!==i);kept.delete(i.id);S.cur=first()
 }
 function blank(){
   const id='d'+Date.now();tidy()
@@ -823,7 +827,7 @@ function rename(id){
   const h=$('#page h1');h.focus();getSelection().selectAllChildren(h)
 }
 function copy(id){
-  const i=structuredClone(get(id)),n='c'+Date.now();for(const k of ['st','warn','pub','view','drafted'])delete i[k]
+  const i=structuredClone(get(id)),n='c'+Date.now();for(const k of ['st','warn','pub','view','drafted','tucked'])delete i[k]
   if(i.k==='form')i.st='Draft' // a copy is yours to edit, and nobody has published it
   if(S.tab==='Meetings')S.tab='All'
   days[0].items.unshift({...i,id:n,t:name(i)+' copy',at:'Just now',who:'You'});go(n);underline(true);$('#list').scrollTo(0,0)
@@ -831,7 +835,7 @@ function copy(id){
 function bin(id){
   const day=dayOf(id),n=day.items.findIndex(i=>i.id===id),seen=all().filter(visible).map(i=>i.id),at=seen.indexOf(id)
   binned={day,n,item:day.items[n],cur:S.cur};day.items.splice(n,1)
-  if(S.cur===id||!get(S.cur)){const next=seen[at+1]||seen[at-1]||all()[0]?.id;next?go(next):blank()}else draw()
+  if(S.cur===id||!get(S.cur)){const next=seen[at+1]||seen[at-1]||first();next?go(next):blank()}else draw()
   $('#gone').hidden=false;fade($('#gone'),0,160,6)
   clearTimeout(bye);bye=setTimeout(()=>$('#gone').hidden=true,6000)
 }
